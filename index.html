@@ -405,6 +405,30 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
 .dict td:last-child{width:34px;text-align:center}
 .del{width:30px;height:30px;border-radius:8px;color:var(--ink3)}
 .smallbtn{height:40px;padding:0 14px;border-radius:10px;background:var(--soft);font-weight:700;font-size:13px}
+
+/* ===== 4차: 검수 ===== */
+.subnav .cnt{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--warn-bg);color:var(--warn);font-size:11px;font-weight:800;margin-left:4px;padding:0 5px}
+.subnav button.on .cnt{background:rgba(255,255,255,.25);color:#fff}
+.fixbar{display:flex;align-items:center;gap:10px;background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13px;font-weight:600}
+.fixbar button{margin-left:auto;flex:none;height:32px;padding:0 12px;border-radius:8px;background:var(--paper);color:var(--ink);font-weight:700;font-size:13px}
+.review-badge.tap{cursor:pointer}
+.fx-row{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.fx-row:last-of-type{border-bottom:0}
+.fx-row input{width:18px;height:18px;accent-color:var(--accent)}
+.fx-row .nm{font-weight:700;font-size:14px}
+.fx-row .nm small{font-weight:500;color:var(--ink3);font-size:12px;margin-left:6px}
+.fx-row .kw2{font-size:12px;color:var(--ink3);margin-top:1px}
+.fx-row .rt{font-weight:700;color:var(--up);font-size:14px}
+.fx-apply{background:var(--bg);border-radius:12px;padding:12px;margin-top:12px}
+.fx-in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fx-in label{font-size:12px;color:var(--ink3);font-weight:600;display:block;margin-bottom:4px}
+.fx-chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin-top:10px}
+.fx-chk input{width:16px;height:16px;accent-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:132px;overflow-y:auto}
+.chips button{font-size:12px;font-weight:600;padding:5px 9px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--ink2)}
+.chips button small{color:var(--ink3);font-weight:500;margin-right:3px}
+.selall{font-size:13px;color:var(--accent);font-weight:700}
+.memo-ta{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);font-size:14px;resize:none;min-height:44px}
 </style>
 </head>
 <body>
@@ -432,6 +456,7 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
       <button data-sub="calendar">캘린더</button>
       <button data-sub="monthly">월간</button>
       <button data-sub="review">복습</button>
+      <button data-sub="fix">검수<span class="cnt" id="fixCnt" style="display:none"></span></button>
     </nav>
     <div id="kwBody"></div>
   </section>
@@ -450,7 +475,7 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: '2026-12-10', tone:'C', channels:['',''] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-10 16:54';
+var BUILD='2026-12-10 17:40 검수';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -734,6 +759,7 @@ function renderToday(){
       <div class="sumline"><span>급등 <b class="num">${A.stocks.length}</b></span><span>주도 테마 <b class="num">${A.lead.length}</b></span><span>저장 <b class="num">${sv}/${A.stocks.length}</b></span></div>
       <div class="seg"><button class="${state.sort==='theme'?'on':''}" onclick="setSort('theme')">테마별</button><button class="${state.sort==='rate'?'on':''}" onclick="setSort('rate')">등락률순</button></div>
     </div>
+    ${(()=>{ const n=(dataStore.day(state.date).stocks||[]).filter(needsReview).length; return n?`<div class="fixbar">⚠ 이 날 검수 필요 ${n}종목 · 테마를 정리해야 주도 테마가 정확해져요<button onclick="state.sub='fix';renderKw()">정리하기</button></div>`:''; })()}
     ${groupsHtml}
     <button class="btn ghost" style="margin-top:24px" onclick="toast('하루 마감 저장은 2차에서 연결됩니다')">하루 마감 저장</button>`;
 }
@@ -749,7 +775,7 @@ function stockItem(s){
     <button class="sr" onclick="toggle('${s.code}')">
       <span class="nick">${nick?'🏷 '+esc(nick):'<span style="color:var(--ink3);font-weight:600">별명 준비중</span>'}${a.saved?'<span class="chk">✓ 저장됨</span>':''}</span>
       <span class="nm">${esc(s.name)}</span><span class="rt num">${pct(s.changeRate)}</span>
-      <span class="sub">${esc(s.industry)} › ${esc(s.theme)} ${getDict().some(d=>d.theme===s.theme)?'':'<span class="review-badge">검수 필요</span>'}</span><span class="val num">${eok(s.tradingValue)} <span class="chev">▾</span></span>
+      <span class="sub">${esc(s.industry)} › ${esc(s.theme)} ${needsReview(s)?`<span class="review-badge tap" onclick="event.stopPropagation();openThemeFix('${state.date}','${s.code}')">검수 필요 ✎</span>`:''}</span><span class="val num">${eok(s.tradingValue)} <span class="chev">▾</span></span>
     </button>
     <div class="body">${open?cardBody(s,e,a,nick):''}</div>
   </div>`;
@@ -763,14 +789,14 @@ function cardBody(s,e,a,nick){
       <div class="links">
         <button class="lnk" onclick="openCompany('${s.code}')">회사 한눈에 보기</button>
         <button class="lnk" onclick="editNick('${s.code}')">별명 ${nick?'수정':'짓기'}</button>
+        <button class="lnk" onclick="openThemeFix('${state.date}','${s.code}')">테마 수정</button>
       </div>
     </div>
-    <div class="blk"><div class="lbl">❓ 생각해 볼 질문</div>
+    <div class="blk"><div class="lbl">${q?'❓ 생각해 볼 질문':'📝 내 메모'}</div>
       ${q?`<div class="q"><div class="qt">${esc(q.text)}</div>
         <div class="ch">${q.choices.map((c,i)=>`<button class="${a.choice===i?'on':''}" onclick="pick('${s.code}',${i})">${esc(c)}</button>`).join('')}</div>
         <textarea rows="2" placeholder="내 생각 한 줄 (선택)" id="cm-${s.code}">${esc(a.comment||'')}</textarea></div>`
-      :`<div class="placeholder">맞춤 질문은 자동 수집 단계에서 생성됩니다. 우선 메모를 남겨 보세요.</div>
-        <textarea class="q" rows="2" style="width:100%;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper)" placeholder="내 생각 한 줄 (선택)" id="cm-${s.code}">${esc(a.comment||'')}</textarea>`}
+      :`<textarea class="memo-ta" rows="2" placeholder="이 회사에 대해 기억할 한 줄 (선택)" id="cm-${s.code}">${esc(a.comment||'')}</textarea>`}
     </div>
     ${e&&e.terms?`<div class="blk terms"><div class="lbl">📘 용어</div>${e.terms.map(t=>`<p><b>${esc(t[0])}</b> · ${esc(t[1])}</p>`).join('')}</div>`:''}
     <button class="btn save ${a.saved?'done':''}" onclick="saveCard('${s.code}')">${a.saved?'✓ 저장됨 · 다시 저장':'저장'}</button>`;
@@ -881,6 +907,8 @@ function renderKw(){
   else if(state.sub==='calendar') renderCalendar();
   else if(state.sub==='monthly') renderMonthly();
   else if(state.sub==='review') renderReview();
+  else if(state.sub==='fix') renderFix();
+  updateFixCount();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 document.querySelectorAll('#subnav button').forEach(b=>b.onclick=()=>{ if(b.classList.contains('off')){ toast('2차 작업에서 만들어요'); return; } state.sub=b.dataset.sub; renderKw(); });
@@ -1148,7 +1176,7 @@ const KN = {
   },
   loaded(raw){
     DB.loading=false; DB.firstLogin=!raw.settings; DB.c=buildCache(raw); DB.mode='cloud'; DB._enr=null;
-    migrateLocal(); applyCloudConfig(); fixDate(); snapSave(); rerender(); syncUI();
+    migrateLocal(); applyCloudConfig(); fixDate(); snapSave(); rerender(); syncUI(); updateFixCount();
   },
   loadFailed(e){
     console.warn('load failed', e); DB.loading=false;
@@ -1426,11 +1454,110 @@ function commitRestore(){
   applyCloudConfig(); fixDate(); closeSheet(); rerender(); toast('복원했어요');
 }
 
+
+/* =========================================================
+   4차: 테마 검수 — 일괄 지정 · 개별 수정 · 사전 자동 학습
+   ========================================================= */
+function dictThemeSet(){ return new Set(getDict().map(d=>d.theme)); }
+let _dts=null;
+function needsReview(s){ if(!_dts) { _dts=dictThemeSet(); setTimeout(()=>_dts=null,0); } return s.themeStatus==='review' || !s.theme || !_dts.has(s.theme); }
+function reviewItems(){
+  const out=[]; _dts=dictThemeSet();
+  dataStore.dayKeys().forEach(k=>{ const d=dataStore.day(k); if(!d||d.manual) return; (d.stocks||[]).forEach(s=>{ if(needsReview(s)) out.push({date:k,s}); }); });
+  _dts=null; return out;
+}
+function updateFixCount(){ const el=document.getElementById('fixCnt'); if(!el) return; const n=reviewItems().length; el.textContent=n; el.style.display=n?'inline-block':'none'; }
+function themeChips(target){
+  const d=getDict().filter(x=>x.theme).slice().sort((a,b)=>(a.industry||'').localeCompare(b.industry||'')||a.theme.localeCompare(b.theme));
+  return `<div class="chips">${d.map(x=>`<button type="button" onclick="fillTheme('${target}','${esc(x.industry).replace(/'/g,'&#39;')}','${esc(x.theme).replace(/'/g,'&#39;')}')"><small>${esc(x.industry)}›</small>${esc(x.theme)}</button>`).join('')}</div>`;
+}
+function fillTheme(t,i,th){ const a=document.getElementById(t+'I'), b=document.getElementById(t+'T'); if(a) a.value=i; if(b) b.value=th; }
+function applyTheme(items, industry, theme, alias){
+  industry=(industry||'').trim(); theme=(theme||'').trim();
+  if(!theme){ toast('테마를 입력하거나 골라 주세요'); return false; }
+  if(!industry) industry=theme;
+  const d=getDict().map(x=>({...x}));
+  let e=d.find(x=>x.theme===theme);
+  if(!e){ e={industry,theme,aliases:''}; d.push(e); }
+  if(alias){ const al=String(e.aliases||'').split(',').map(t=>t.trim()).filter(Boolean); if(!al.includes(alias)&&alias!==theme){ al.push(alias); e.aliases=al.join(', '); } }
+  dataStore.setDict(d);
+  const ops=[];
+  items.forEach(({date,s})=>{
+    const orig=s.origIndustry||s.industry||'';
+    Object.assign(s,{origIndustry:orig, industry:e.industry||industry, theme, themeStatus:'ok'});
+    ops.push({p:`days/${date}/stocks/${s.code}`, d:{origIndustry:orig, industry:s.industry, theme, themeStatus:'ok'}, merge:true});
+  });
+  if(isCloud()) cloudWrite(ops);
+  toast(`${items.length}종목 → ${theme}${alias?` · '${alias}' 별칭 저장`:''}`);
+  return true;
+}
+
+/* 검수 화면 */
+function renderFix(){
+  const items=reviewItems();
+  if(!state.fix) state.fix={sel:new Set()};
+  const groups={}; items.forEach(it=>{ const g=it.s.origIndustry||it.s.industry||'(대구분 없음)'; (groups[g]=groups[g]||[]).push(it); });
+  const names=Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length);
+  state.fixGroups=names.map(n=>({name:n,items:groups[n]}));
+  document.getElementById('kwBody').innerHTML = !items.length ? `<div class="empty"><div class="ic">✅</div><b>검수할 종목이 없어요</b>모든 종목이 테마 사전과 맞춰져 있습니다.</div>` : `
+    <div class="sumline"><span>검수 필요 <b class="num">${items.length}</b>종목</span><span>대구분 <b class="num">${names.length}</b>개</span></div>
+    <div class="note">같은 대구분끼리 묶었어요. 종목을 체크하고 산업 › 테마를 정해 [적용]을 누르세요. 대구분 전체를 같은 테마로 지정하면 그 대구분을 <b>별칭</b>으로 저장해서, 다음 엑셀 가져오기·자동 수집 때 자동으로 맞춰집니다.</div>
+    ${state.fixGroups.map((g,gi)=>{ const allSel=g.items.every(it=>state.fix.sel.has(it.date+'|'+it.s.code)); const nSel=g.items.filter(it=>state.fix.sel.has(it.date+'|'+it.s.code)).length;
+      return `<details class="box" ${gi<3?'open':''}><summary><span class="tri">▶</span><h2>${esc(g.name)}</h2><span class="badge num">${g.items.length}</span><span class="r selall" id="fx${gi}S" onclick="event.preventDefault();fixSelAll(${gi})">${allSel?'전체 해제':'전체 선택'}</span></summary>
+      <div class="in" style="padding-top:6px">
+        ${g.items.sort((a,b)=>b.date.localeCompare(a.date)||b.s.changeRate-a.s.changeRate).map(it=>{ const k=it.date+'|'+it.s.code; return `<label class="fx-row"><input type="checkbox" data-g="${gi}" data-k="${k}" ${state.fix.sel.has(k)?'checked':''} onchange="fixToggle('${k}',${gi})">
+          <span><span class="nm">${esc(it.s.name)}<small class="num">${it.date.slice(5).replace('-','/')}</small></span><div class="kw2">${(it.s.keywords||[]).map(x=>'#'+esc(x)).join(' ')||esc((it.s.reason||[])[0]||'')}</div></span>
+          <span class="rt num">${pct(it.s.changeRate)}</span></label>`; }).join('')}
+        <div class="fx-apply">
+          <div class="fx-in"><div><label>산업</label><input class="inp" id="fx${gi}I" placeholder="예) 전력"></div><div><label>테마</label><input class="inp" id="fx${gi}T" placeholder="예) 변압기"></div></div>
+          ${themeChips('fx'+gi)}
+          <label class="fx-chk"><input type="checkbox" id="fx${gi}A" ${allSel?'checked':''}>'${esc(g.name)}'를 이 테마의 별칭으로 저장</label>
+          <button class="btn" id="fx${gi}B" style="height:44px;margin-top:10px" onclick="fixApply(${gi})">선택 ${nSel}개에 적용</button>
+        </div>
+      </div></details>`; }).join('')}`;
+  updateFixCount();
+}
+function fixRefresh(gi){
+  const g=state.fixGroups[gi], ks=g.items.map(it=>it.date+'|'+it.s.code), n=ks.filter(k=>state.fix.sel.has(k)).length, all=n===ks.length;
+  const b=document.getElementById(`fx${gi}B`), a=document.getElementById(`fx${gi}S`), c=document.getElementById(`fx${gi}A`);
+  if(b) b.textContent=`선택 ${n}개에 적용`; if(a) a.textContent=all?'전체 해제':'전체 선택'; if(c) c.checked=all;
+  document.querySelectorAll(`[data-g="${gi}"]`).forEach(x=>x.checked=state.fix.sel.has(x.dataset.k));
+}
+function fixToggle(k,gi){ state.fix.sel.has(k)?state.fix.sel.delete(k):state.fix.sel.add(k); fixRefresh(gi); }
+function fixSelAll(gi){ const g=state.fixGroups[gi], ks=g.items.map(it=>it.date+'|'+it.s.code), all=ks.every(k=>state.fix.sel.has(k)); ks.forEach(k=>all?state.fix.sel.delete(k):state.fix.sel.add(k)); const d=document.querySelectorAll('#kwBody details')[gi]; if(d) d.open=true; fixRefresh(gi); }
+function fixApply(gi){
+  const g=state.fixGroups[gi], sel=g.items.filter(it=>state.fix.sel.has(it.date+'|'+it.s.code));
+  if(!sel.length){ toast('종목을 먼저 체크해 주세요'); return; }
+  const I=document.getElementById(`fx${gi}I`).value, T=document.getElementById(`fx${gi}T`).value, A=document.getElementById(`fx${gi}A`).checked;
+  if(applyTheme(sel, I, T, A&&g.name!=='(대구분 없음)'?g.name:'')){ sel.forEach(it=>state.fix.sel.delete(it.date+'|'+it.s.code)); renderFix(); }
+}
+
+/* 카드 개별 수정 시트 */
+function openThemeFix(date,code){
+  const d=dataStore.day(date), s=d&&(d.stocks||[]).find(x=>x.code===code); if(!s) return;
+  state.fixOne={date,code};
+  const orig=s.origIndustry||s.industry||'';
+  openSheet(`<div class="ph"><h2>테마 정하기</h2><div class="bs">${esc(s.name)} · ${fmtDate(date)} · 원래 대구분 '${esc(orig)}'</div></div>
+    <div class="fx-apply" style="margin-top:16px">
+      <div class="fx-in"><div><label>산업</label><input class="inp" id="f1I" value="${needsReview(s)?'':esc(s.industry)}" placeholder="예) 전력"></div><div><label>테마</label><input class="inp" id="f1T" value="${needsReview(s)?'':esc(s.theme)}" placeholder="예) 변압기"></div></div>
+      ${themeChips('f1')}
+      ${orig?`<label class="fx-chk"><input type="checkbox" id="f1A">'${esc(orig)}'를 이 테마의 별칭으로 저장</label>`:''}
+    </div>
+    <div class="note">${(s.keywords||[]).map(x=>'#'+esc(x)).join(' ')}<br>${(s.reason||[]).map(esc).join('<br>')}</div>
+    <button class="btn" onclick="themeFixSave()">저장</button>`);
+}
+function themeFixSave(){
+  const {date,code}=state.fixOne||{}, d=dataStore.day(date), s=d&&(d.stocks||[]).find(x=>x.code===code); if(!s) return;
+  const a=document.getElementById('f1A');
+  if(applyTheme([{date,s}], document.getElementById('f1I').value, document.getElementById('f1T').value, a&&a.checked?(s.origIndustry||s.industry):'')){ closeSheet(); rerender(); updateFixCount(); }
+}
+
 bootFromSnapshot();
 loadConfig();
 fixDate();
 renderHome();
 syncUI();
+updateFixCount();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
