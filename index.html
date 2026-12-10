@@ -4,6 +4,79 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>키워드 노트</title>
+<script type="module">
+/* =========================================================
+   3차: Firebase 설정 — 웹 config는 공개돼도 되는 값 (보안은 Firestore 규칙으로 처리)
+   ========================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyDOv7ieZOMSRPyScCts4S6uDel1Tb2W8wY",
+  authDomain: "keyword-note-ad7ee.firebaseapp.com",
+  projectId: "keyword-note-ad7ee",
+  storageBucket: "keyword-note-ad7ee.firebasestorage.app",
+  messagingSenderId: "647421901739",
+  appId: "1:647421901739:web:19b24a3fb0186d6a8830ee"
+};
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, collection, writeBatch, terminate, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+let db;
+try { db = initializeFirestore(app, { ignoreUndefinedProperties:true, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch(e){ db = initializeFirestore(app, { ignoreUndefinedProperties:true }); }
+let uid = null;
+const ref = p => doc(db, `users/${uid}/${p}`);
+
+/* 쓰기: [{p:'days/2026-12-03', d:{...}, merge:true} | {p:'...', del:true}] → 450개씩 batch */
+async function write(ops){
+  for(let i=0;i<ops.length;i+=450){
+    const b = writeBatch(db);
+    ops.slice(i,i+450).forEach(o=>{ const r=ref(o.p); if(o.del) b.delete(r); else b.set(r, o.d, o.merge?{merge:true}:{}); });
+    await b.commit();
+  }
+}
+/* 읽기: 로그인 때 한 번에 전부 (화면은 메모리 캐시로 동기 렌더) */
+async function load(){
+  const base = `users/${uid}`, col = p => getDocs(collection(db, `${base}/${p}`));
+  const [s, dict, days, cos, quiz] = await Promise.all([ getDoc(doc(db, `${base}/settings/main`)), col('themeDict'), col('days'), col('companies'), col('quiz') ]);
+  const dayArr = days.docs.map(d=>({ id:d.id, data:d.data(), stocks:[] }));
+  for(let i=0;i<dayArr.length;i+=20){
+    await Promise.all(dayArr.slice(i,i+20).map(async d=>{ const ss = await col(`days/${d.id}/stocks`); d.stocks = ss.docs.map(x=>({ id:x.id, data:x.data() })); }));
+  }
+  return { settings: s.exists()? s.data() : null,
+    dict: dict.docs.map(d=>({ id:d.id, ...d.data() })),
+    days: dayArr,
+    companies: cos.docs.map(d=>({ id:d.id, data:d.data() })),
+    quiz: quiz.docs.map(d=>({ id:d.id, data:d.data() })) };
+}
+window.FB = {
+  uid: () => uid,
+  write,
+  async signIn(){
+    const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt:'select_account' });
+    try { await signInWithPopup(auth, p); }
+    catch(e){
+      if(e.code==='auth/popup-blocked' || e.code==='auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth, p);
+      if(e.code==='auth/popup-closed-by-user' || e.code==='auth/cancelled-popup-request') return;
+      throw e;
+    }
+  },
+  async signOut(){
+    await signOut(auth);
+    try { await terminate(db); await clearIndexedDbPersistence(db); } catch(e){}
+    location.reload();
+  }
+};
+getRedirectResult(auth).catch(e=>console.warn('redirect', e.code));
+onAuthStateChanged(auth, async u => {
+  uid = u ? u.uid : null;
+  if(!u){ KN.signedOut(); return; }
+  KN.signedIn({ uid:u.uid, name:u.displayName||'', email:u.email||'' });
+  try { KN.loaded(await load()); }
+  catch(e){ KN.loadFailed(e); }
+});
+</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
@@ -338,7 +411,7 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
 
 <header class="top"><div class="wrap">
   <div class="brand"><h1>키워드 노트</h1><span>매일 오른 회사를 공부하는 노트</span></div>
-  <div class="pills"><span class="pill"><i class="dot"></i>샘플 데이터</span><button class="pill" onclick="go('set')">설정</button><button class="pill" onclick="toast('백업은 2차에서 연결됩니다')">백업</button></div>
+  <div class="pills"><span class="pill" id="syncPill"><i class="dot"></i>샘플 데이터</span><button class="pill" onclick="go('set')">설정</button><button class="pill" onclick="exportJson()">백업</button><button class="pill" id="authPill" onclick="authToggle()">로그인</button></div>
 </div></header>
 <div class="tabs-wrap"><div class="wrap"><nav class="tabs" id="tabs">
   <button data-v="home" class="on">홈</button>
@@ -376,6 +449,8 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
    설정값 (2차: 설정 탭에서 수정)
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: '2026-12-10', tone:'C', channels:['',''] };
+const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
+var BUILD='2026-12-10 16:54';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -441,23 +516,72 @@ const SAMPLE = {
 };
 
 /* =========================================================
-   dataStore — 1단계: 샘플 + localStorage / 3단계: Firestore로 교체
+   dataStore — 3차: 로그인 전 = 샘플 + localStorage (1·2차와 동일) / 로그인 후 = Firestore
+   화면 함수는 동기라서: 로그인 때 컬렉션을 한 번에 읽어 DB.c(메모리 캐시)에 올리고 dataStore는 캐시만 읽는다.
+   쓰기 = 캐시 갱신 → 화면 즉시 반영 → Firestore 비동기 저장(대기열).
+   localStorage는 로그인 후엔 오프라인 캐시(스냅샷·저장 대기열)로만 쓴다.
    ========================================================= */
 const mem = {};
 const LS = {
   get(k,d){ try{ const v = localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){ return k in mem?mem[k]:d; } },
-  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ mem[k]=v; } }
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ mem[k]=v; } },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} delete mem[k]; }
 };
+const DB = { mode:'sample', uid:null, user:null, c:null, queue:[], loading:false, flushing:false, firstLogin:false, _enr:null, _dictSent:{} };
+const isCloud = () => DB.mode==='cloud' && !!DB.c;
+function findStock(date,code){ const d=isCloud()&&DB.c.days[date]; return d&&d.stocks ? d.stocks.find(s=>s.code===code) : null; }
+function buildEnrich(){
+  const m={};
+  Object.keys(DB.c.days).sort().forEach(k=>(DB.c.days[k].stocks||[]).forEach(s=>{
+    if(s.nickname||s.question||(s.terms&&s.terms.length)) m[s.code]={nickname:s.nickname||'',question:s.question||null,terms:s.terms&&s.terms.length?s.terms:null};
+  }));
+  return m;
+}
+const qid = r => `${r.date||'co'}_${r.code}`;
 const dataStore = {
-  dayKeys(){ return Object.keys(SAMPLE.days).sort(); },
-  day(date){ return SAMPLE.days[date]; },
+  dayKeys(){ return Object.keys(isCloud()?DB.c.days:SAMPLE.days).sort(); },
+  day(date){ return isCloud()? DB.c.days[date] : SAMPLE.days[date]; },
   stocks(date){ const d=this.day(date); return d&&d.stocks?d.stocks.filter(s=>s.changeRate>=CONFIG.minRate&&s.tradingValue>=CONFIG.minValue):[]; },
-  enrich(code){ return SAMPLE.enrich[code]||null; },
-  answer(date,code){ return LS.get(`ans:${date}:${code}`,{}); },
-  saveAnswer(date,code,v){ LS.set(`ans:${date}:${code}`,v); },
-  nickname(code){ const own=LS.get(`nick:${code}`,null); if(own) return own; const e=this.enrich(code); if(e) return e.nickname; const c=SAMPLE.companies[code]; return c?c.nickname:null; },
-  setNickname(code,v){ LS.set(`nick:${code}`,v); },
-  company(code){ return SAMPLE.companies[code]||null; }
+  enrich(code){ if(!isCloud()) return SAMPLE.enrich[code]||null; if(!DB._enr) DB._enr=buildEnrich(); return DB._enr[code]||null; },
+  answer(date,code){ if(!isCloud()) return LS.get(`ans:${date}:${code}`,{}); const s=findStock(date,code); return s? {...(s.answer||{})} : {}; },
+  saveAnswer(date,code,v){
+    if(!isCloud()) return LS.set(`ans:${date}:${code}`,v);
+    const s=findStock(date,code); if(!s) return;
+    s.answer={...v}; cloudWrite([{p:`days/${date}/stocks/${code}`, d:{answer:s.answer}, merge:true}]);
+  },
+  nickname(code){
+    if(!isCloud()){ const own=LS.get(`nick:${code}`,null); if(own) return own; const e=this.enrich(code); if(e) return e.nickname; const c=SAMPLE.companies[code]; return c?c.nickname:null; }
+    const c=DB.c.companies[code]; if(c&&c.nicknameEdited&&c.nickname) return c.nickname;
+    const e=this.enrich(code); if(e&&e.nickname) return e.nickname; return c&&c.nickname||null;
+  },
+  setNickname(code,v){
+    if(!isCloud()) return LS.set(`nick:${code}`,v);
+    const c=DB.c.companies[code]=DB.c.companies[code]||{code};
+    if(!c.name){ const s=companyIndex().find(x=>x.code===code); if(s) c.name=s.name; }
+    Object.assign(c,{nickname:v,nicknameEdited:true,updatedAt:new Date().toISOString()});
+    cloudWrite([{p:`companies/${code}`, d:{code, name:c.name||'', nickname:v, nicknameEdited:true, updatedAt:c.updatedAt}, merge:true}]);
+  },
+  company(code){ if(!isCloud()) return SAMPLE.companies[code]||null; const c=DB.c.companies[code]; return c&&c.oneLine?c:null; },
+  /* 3차 추가 — 회사 목록·설정·테마 사전·퀴즈 */
+  companyList(){ return isCloud()? Object.values(DB.c.companies).filter(c=>c.oneLine) : Object.values(SAMPLE.companies); },
+  config(){ return isCloud()? DB.c.settings : LS.get('config',null); },
+  setConfig(v){ if(!isCloud()) return LS.set('config',v); DB.c.settings=v; cloudWrite([{p:'settings/main', d:v, merge:true}]); },
+  dict(){ return isCloud()? DB.c.dict : LS.get('themeDict',null); },
+  setDict(d){
+    if(!isCloud()) return LS.set('themeDict',d);
+    const ops=[], keep=new Set();
+    if(d){ d.forEach(x=>{ if(!x.id) x.id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      const v={industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||''}, j=JSON.stringify(v); keep.add(x.id);
+      if(DB._dictSent[x.id]!==j){ ops.push({p:`themeDict/${x.id}`, d:v}); DB._dictSent[x.id]=j; } }); }
+    Object.keys(DB._dictSent).forEach(id=>{ if(!keep.has(id)){ ops.push({p:`themeDict/${id}`, del:true}); delete DB._dictSent[id]; } });
+    DB.c.dict=d&&d.length?d:null; cloudWrite(ops);
+  },
+  quiz(){ if(!isCloud()) return LS.get('quiz30',{}); const o={}; REVIEW_SAMPLE.d30.forEach((r,i)=>{ const q=DB.c.quiz[qid(r)]; if(q) o[i]=q.mark; }); return o; },
+  setQuiz(i,v){
+    if(!isCloud()){ const q=LS.get('quiz30',{}); q[i]=v; LS.set('quiz30',q); return; }
+    const r=REVIEW_SAMPLE.d30[i], id=qid(r); DB.c.quiz[id]={code:r.code,date:r.date||'',mark:v};
+    cloudWrite([{p:`quiz/${id}`, d:DB.c.quiz[id]}]);
+  }
 };
 
 /* =========================================================
@@ -661,7 +785,7 @@ function companyIndex(){
     const c = map[s.code] = map[s.code] || {code:s.code,name:s.name,industry:s.industry,theme:s.theme,count:0,last:k};
     c.count++; if(k>c.last) c.last=k;
   }));
-  Object.values(SAMPLE.companies).forEach(c=>{ if(!map[c.code]) map[c.code]={code:c.code,name:c.name,industry:c.industry,theme:c.theme,count:0,last:null,sample:true}; });
+  dataStore.companyList().forEach(c=>{ if(!map[c.code]) map[c.code]={code:c.code,name:c.name,industry:c.industry,theme:c.theme,count:0,last:null,sample:true}; });
   return Object.values(map);
 }
 function renderCompany(){
@@ -739,7 +863,6 @@ function saveCard(code){
   const e=dataStore.enrich(code); if(e&&e.question&&a.choice==null){ toast('질문에 먼저 답해 주세요'); return; }
   a.saved=true; a.savedAt=new Date().toISOString(); dataStore.saveAnswer(state.date,code,a); state.open.delete(code); renderToday(); toast('저장했어요');
 }
-function editNick(code){ const cur=dataStore.nickname(code)||''; const v=prompt('별명 (6~12자 추천)',cur); if(v!=null&&v.trim()){ dataStore.setNickname(code,v.trim()); renderToday(); toast('별명을 바꿨어요'); } }
 function moveDay(d){ const k=dataStore.dayKeys().filter(k=>!dataStore.day(k).manual); const i=k.indexOf(state.date)+d; if(k[i]){ state.date=k[i]; state.open.clear(); renderToday(); } }
 function setSort(s){ state.sort=s; renderToday(); }
 function go(v,sub){
@@ -862,7 +985,7 @@ function renderReview(){
     const hit = myIdx==null?null : (pos&&r.result>0)||(neg&&r.result<=0);
     return {...r,s,e,a,myIdx,hit}; });
   const graded = d7.filter(x=>x.hit!=null), hits = graded.filter(x=>x.hit).length;
-  const rv = LS.get('quiz30',{});
+  const rv = dataStore.quiz();
   document.getElementById('kwBody').innerHTML = `
     <div class="stats" style="grid-template-columns:repeat(3,1fr)">
       <div class="stat main"><div class="k">예측 적중률</div><div class="v num">${graded.length?Math.round(hits/graded.length*100):'-'}<small>${graded.length?'%':''}</small></div><div class="d">${graded.length?`${graded.length}개 중 ${hits}개`:'질문에 답하면 집계'}</div></div>
@@ -892,19 +1015,19 @@ function renderReview(){
         :`<button class="btn ghost" style="height:42px;font-size:13px" onclick="state.revealed[${i}]=1;renderReview()">정답 보기</button>`}
       </div>`; }).join('')}</div>`;
 }
-function quizMark(i,v){ const q=LS.get('quiz30',{}); q[i]=v; LS.set('quiz30',q); renderReview(); }
+function quizMark(i,v){ dataStore.setQuiz(i,v); renderReview(); }
 
 /* =========================================================
    2차: 설정
    ========================================================= */
 function defaultDict(){
-  const m={}; dataStore.dayKeys().forEach(k=>{ const d=dataStore.day(k); (d.stocks||[]).forEach(s=>{ m[s.industry+'|'+s.theme]={industry:s.industry,theme:s.theme,aliases:''}; }); });
-  m['전력|변압기'].aliases='전력인프라'; return Object.values(m);
+  const m={}; dataStore.dayKeys().forEach(k=>{ const d=dataStore.day(k); (d.stocks||[]).forEach(s=>{ if(s.themeStatus==='review') return; m[s.industry+'|'+s.theme]={industry:s.industry,theme:s.theme,aliases:''}; }); });
+  if(m['전력|변압기']) m['전력|변압기'].aliases='전력인프라'; return Object.values(m);
 }
-function getDict(){ return LS.get('themeDict', null) || defaultDict(); }
+function getDict(){ return dataStore.dict() || defaultDict(); }
 function applyTone(){ document.documentElement.dataset.tone = CONFIG.tone; }
-function loadConfig(){ const c=LS.get('config',null); if(c) Object.assign(CONFIG,c,{today:CONFIG.today}); applyTone(); }
-function saveConfig(){ const {minRate,minValue,leadCount,tone,channels}=CONFIG; LS.set('config',{minRate,minValue,leadCount,tone,channels}); }
+function loadConfig(){ const c=dataStore.config(); if(c) Object.assign(CONFIG,c,{today:CONFIG.today}); applyTone(); }
+function saveConfig(){ const {minRate,minValue,leadCount,tone,channels}=CONFIG; dataStore.setConfig({minRate,minValue,leadCount,tone,channels:[...channels]}); }
 function renderSettings(){
   const dict = getDict();
   const tones = [['C','기존 사이트 톤','가계부·레시피와 같은 남색',['#F3F3F0','#FFFFFF','#2D3E5C']],['A','증권앱 다크','검은 배경, 높은 대비',['#0F1115','#191C22','#4C7BD9']],['B','라이트 공부노트','아이보리 종이 느낌',['#FAF7F0','#FFFEFA','#5A4632']]];
@@ -931,28 +1054,384 @@ function renderSettings(){
       <td><input value="${esc(d.theme)}" onchange="dictEdit(${i},'theme',this.value)" placeholder="테마"></td>
       <td><input value="${esc(d.aliases)}" onchange="dictEdit(${i},'aliases',this.value)" placeholder="별칭(쉼표)"></td>
       <td><button class="del" onclick="dictDel(${i})">✕</button></td></tr>`).join('')}</tbody></table>
-    <div style="display:flex;gap:8px;margin-top:12px"><button class="smallbtn" onclick="dictAdd()">+ 테마 추가</button><button class="smallbtn" onclick="LS.set('themeDict',null);renderSettings()">처음 상태로</button></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="smallbtn" onclick="dictAdd()">+ 테마 추가</button><button class="smallbtn" onclick="dictSave(null);renderSettings()">처음 상태로</button></div>
     <div class="note">앤트위키의 산업·테마 분류를 참고해 직접 정리하는 목록입니다. 자동 수집 때 AI가 이 목록 안에서 테마를 고르고, 없으면 '검수 필요'로 표시합니다.</div>
   </div></details>
 
   <details class="box"><summary><span class="tri">▶</span><h2>데이터</h2></summary><div class="in">
-    <div class="set-row"><span class="t">JSON 내보내기<small>내 답·별명·설정 백업</small></span><button class="smallbtn" onclick="exportJson()">내보내기</button></div>
-    <div class="set-row"><span class="t">엑셀 가져오기<small>기존 '데일리' 시트 형식</small></span><button class="smallbtn" onclick="toast('Firebase 연결 단계에서 만들어요')">준비중</button></div>
-    <div class="set-row"><span class="t">Google 로그인<small>여러 기기 동기화</small></span><button class="smallbtn" onclick="toast('Firebase 연결 단계에서 만들어요')">준비중</button></div>
+    <div class="set-row"><span class="t">JSON 내보내기<small>${isCloud()?'클라우드 전체 백업':'내 답·별명·설정 백업'}</small></span><button class="smallbtn" onclick="exportJson()">내보내기</button></div>
+    <div class="set-row"><span class="t">JSON 복원<small>백업 파일로 되돌리기 · 로그인 필요</small></span><button class="smallbtn" onclick="pickFile('json')">복원</button></div>
+    <div class="set-row"><span class="t">엑셀 가져오기<small>기존 '데일리' 시트 형식 · 로그인 필요</small></span><button class="smallbtn" onclick="pickFile('xlsx')">파일 선택</button></div>
+    <div class="set-row"><span class="t">샘플 데이터 불러오기<small>빈 계정에 예시 기록 넣기</small></span><button class="smallbtn" onclick="loadSampleToCloud()">불러오기</button></div>
+    <div class="set-row"><span class="t">Google 로그인<small>${DB.uid&&DB.user?esc(DB.user.email||DB.user.name||'')+' · 동기화 중':'여러 기기 동기화'}</small></span><button class="smallbtn" onclick="authToggle()">${DB.uid?'로그아웃':'로그인'}</button></div>
+    <div class="note num">v${BUILD}</div>
   </div></details>
   <div style="height:20px"></div>`;
 }
-function dictSave(d){ LS.set('themeDict',d); }
+function dictSave(d){ dataStore.setDict(d); }
 function dictEdit(i,k,v){ const d=getDict(); d[i][k]=v; dictSave(d); }
 function dictDel(i){ const d=getDict(); d.splice(i,1); dictSave(d); renderSettings(); }
 function dictAdd(){ const d=getDict(); d.push({industry:'',theme:'',aliases:''}); dictSave(d); renderSettings(); }
-function exportJson(){
-  const out={config:CONFIG, themeDict:getDict(), answers:{}, nicknames:{}};
-  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.startsWith('ans:')) out.answers[k.slice(4)]=JSON.parse(localStorage.getItem(k)); if(k.startsWith('nick:')) out.nicknames[k.slice(5)]=JSON.parse(localStorage.getItem(k)); } }catch(e){}
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'})); a.download='keyword-note-backup.json'; a.click();
+
+/* =========================================================
+   3차: Firestore 형식 변환 — Firestore는 배열 안 배열을 못 담으므로
+   terms[[용어,설명]] → [{term,desc}], points → [{label,value}], issues → [{tone,date,text}] 로 저장하고
+   읽을 때 화면용 [[..]] 모양으로 되돌린다.
+   ========================================================= */
+const TERM=['term','desc'], POINT=['label','value'], ISSUE=['tone','date','text'];
+const toPairs = (a,keys) => (a||[]).map(x=>Array.isArray(x)?x: typeof x==='string'? x.split('|') : keys.map(k=>x[k]==null?'':x[k]));
+const toMaps = (a,keys) => (a||[]).map(x=>Array.isArray(x)? Object.fromEntries(keys.map((k,i)=>[k,x[i]==null?'':x[i]])) : x);
+function stockFromFs(code,d){
+  d=d||{};
+  return { ...d, code:d.code||code, name:d.name||code, changeRate:+d.changeRate||0, tradingValue:+d.tradingValue||0,
+    industry:d.industry||'', theme:d.theme||'', reason:d.reason||[], keywords:d.keywords||[],
+    terms: d.terms? toPairs(d.terms,TERM) : undefined, answer:d.answer||{} };
 }
+function stockToFs(s){ const o={...s}; if(o.terms) o.terms=toMaps(o.terms,TERM); return o; }
+function companyFromFs(code,d){ const o={...(d||{}), code}; if(o.points) o.points=toPairs(o.points,POINT); if(o.issues) o.issues=toPairs(o.issues,ISSUE); if(o.terms) o.terms=toPairs(o.terms,TERM); return o; }
+function companyToFs(c){ const o={...c}; if(o.points) o.points=toMaps(o.points,POINT); if(o.issues) o.issues=toMaps(o.issues,ISSUE); if(o.terms) o.terms=toMaps(o.terms,TERM); return o; }
+function dayDoc(d){ return { date:d.date, manual:!!d.manual, lead:d.lead||[], strong:d.strong||[], dayMemo:d.dayMemo||'', closed:!!d.closed }; }
+function buildCache(raw){
+  const c={ settings:raw.settings||null, dict:null, days:{}, companies:{}, quiz:{} };
+  DB._dictSent={};
+  if(raw.dict&&raw.dict.length){ c.dict=raw.dict.map(x=>({id:x.id,industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||''}));
+    c.dict.forEach(x=>DB._dictSent[x.id]=JSON.stringify({industry:x.industry,theme:x.theme,aliases:x.aliases})); }
+  (raw.days||[]).forEach(d=>{ const v=d.data||{}; const day=dayDoc({...v, date:d.id});
+    if(!day.manual) day.stocks=(d.stocks||[]).map(s=>stockFromFs(s.id,s.data));
+    c.days[d.id]=day; });
+  (raw.companies||[]).forEach(x=>c.companies[x.id]=companyFromFs(x.id,x.data));
+  (raw.quiz||[]).forEach(x=>c.quiz[x.id]=x.data);
+  return c;
+}
+
+/* =========================================================
+   3차: 저장 대기열 · 상태 pill · 오프라인 스냅샷
+   ========================================================= */
+let _snapT=null;
+function snapSave(){ if(!DB.uid||!DB.c) return; clearTimeout(_snapT); _snapT=setTimeout(()=>LS.set('kn:snap:'+DB.uid, DB.c),400); }
+function queueSave(){ if(DB.uid) LS.set('kn:queue:'+DB.uid, DB.queue); }
+function cloudWrite(ops){
+  DB._enr=null; snapSave();
+  if(!ops||!ops.length) return;
+  DB.queue.push(...ops); queueSave(); syncUI(); flush();
+}
+function flush(){
+  if(DB.flushing||!DB.queue.length||!window.FB||!DB.uid||FB.uid()!==DB.uid) return;
+  const batch=DB.queue.slice(); DB.flushing=true; syncUI();
+  FB.write(batch).then(()=>{ DB.queue.splice(0,batch.length); queueSave(); })
+    .catch(e=>{ console.warn('save failed', e);
+      if(e&&(e.code==='permission-denied'||e.code==='invalid-argument'||e.code==='unauthenticated')){ DB.queue.splice(0,batch.length); queueSave(); toast('저장하지 못했어요 ('+e.code+')'); }
+      else setTimeout(flush,5000); })
+    .finally(()=>{ DB.flushing=false; syncUI(); if(DB.queue.length) flush(); });
+}
+function syncUI(){
+  const p=document.getElementById('syncPill');
+  if(p){ let t='샘플 데이터', c='#E3A64B';
+    if(DB.loading&&!isCloud()){ t='불러오는 중…'; }
+    else if(DB.mode==='cloud'){ if(!navigator.onLine){ t='오프라인'; c='var(--ink3)'; } else if(DB.queue.length||DB.loading){ t=DB.loading?'불러오는 중…':'저장 중…'; } else { t='저장됨'; c='var(--ok)'; } }
+    p.innerHTML=`<i class="dot" style="background:${c}"></i>${t}`; }
+  const a=document.getElementById('authPill'); if(a) a.textContent = DB.uid? '로그아웃' : '로그인';
+}
+window.addEventListener('online',()=>{ syncUI(); flush(); });
+window.addEventListener('offline',syncUI);
+function rerender(){ if(state.view==='home') renderHome(); else if(state.view==='kw') renderKw(); else if(state.view==='set') renderSettings(); }
+function fixDate(){ const k=dataStore.dayKeys().filter(k=>!dataStore.day(k).manual); if(k.length&&!k.includes(state.date)) state.date=k[k.length-1]; }
+function applyCloudConfig(){ Object.assign(CONFIG, JSON.parse(JSON.stringify(CONFIG_DEFAULT)), DB.c.settings||{}, {today:CONFIG.today}); applyTone(); }
+
+/* 로그인 상태 콜백 (Firebase 모듈이 호출) */
+const KN = {
+  signedIn(u){
+    if(DB.uid&&DB.uid!==u.uid&&DB.mode==='cloud'){ DB.mode='sample'; DB.c=null; }
+    DB.uid=u.uid; DB.user={name:u.name,email:u.email};
+    LS.set('kn:lastUid',u.uid); LS.set('kn:lastUser',DB.user);
+    DB.queue=LS.get('kn:queue:'+u.uid,[]); DB.loading=true; syncUI(); flush();
+  },
+  loaded(raw){
+    DB.loading=false; DB.firstLogin=!raw.settings; DB.c=buildCache(raw); DB.mode='cloud'; DB._enr=null;
+    migrateLocal(); applyCloudConfig(); fixDate(); snapSave(); rerender(); syncUI();
+  },
+  loadFailed(e){
+    console.warn('load failed', e); DB.loading=false;
+    if(!DB.c){ DB.mode='sample'; toast('클라우드 기록을 못 불러왔어요. 연결을 확인해 주세요'); }
+    syncUI();
+  },
+  signedOut(){
+    const was=DB.mode==='cloud'||!!DB.uid; DB.mode='sample'; DB.uid=null; DB.user=null; DB.c=null; DB.queue=[]; DB.loading=false;
+    LS.del('kn:lastUid'); LS.del('kn:lastUser');
+    if(was){ Object.assign(CONFIG, JSON.parse(JSON.stringify(CONFIG_DEFAULT))); loadConfig(); state.date='2026-12-03'; state.open.clear(); rerender(); }
+    syncUI();
+  }
+};
+function authToggle(){
+  if(!window.FB){ toast(navigator.onLine?'연결 준비 중이에요. 잠시 후 다시 눌러 주세요':'오프라인에서는 로그인할 수 없어요'); return; }
+  if(DB.uid){
+    if(DB.queue.length){ toast('아직 저장 중이에요. 온라인에서 잠시 후 다시 시도해 주세요'); return; }
+    LS.del('kn:snap:'+DB.uid); LS.del('kn:queue:'+DB.uid); LS.del('kn:lastUid'); LS.del('kn:lastUser');
+    FB.signOut().catch(e=>toast('로그아웃 실패: '+(e.code||e.message)));
+    return;
+  }
+  FB.signIn().catch(e=>{ console.warn(e);
+    toast(e.code==='auth/unauthorized-domain'?'이 주소를 Firebase 승인된 도메인에 추가해 주세요':'로그인 실패: '+(e.code||e.message)); });
+}
+/* 부팅: 지난번 로그인 스냅샷이 있으면 바로 그 데이터로 그린다 (오프라인 대비) */
+function bootFromSnapshot(){
+  const uid=LS.get('kn:lastUid',null); if(!uid) return;
+  const c=LS.get('kn:snap:'+uid,null); if(!c||!c.days) return;
+  DB.mode='cloud'; DB.uid=uid; DB.c=c; DB.user=LS.get('kn:lastUser',null); DB.queue=LS.get('kn:queue:'+uid,[]);
+  DB._dictSent={}; (c.dict||[]).forEach(x=>DB._dictSent[x.id]=JSON.stringify({industry:x.industry,theme:x.theme,aliases:x.aliases}));
+}
+
+/* 첫 로그인: 이 기기 localStorage(ans:·nick:·config·themeDict·quiz30)를 Firestore로 1회 이전 */
+function migrateLocal(){
+  if(!DB.firstLogin) return;
+  DB.firstLogin=false;
+  const ops=[], cfg=LS.get('config',null), {minRate,minValue,leadCount,tone,channels}=CONFIG_DEFAULT;
+  DB.c.settings={minRate,minValue,leadCount,tone,channels:[...channels],...(cfg||{})};
+  ops.push({p:'settings/main', d:DB.c.settings});
+  let moved=0;
+  const dict=LS.get('themeDict',null);
+  if(dict&&dict.length&&!DB.c.dict){ dict.forEach(x=>{ x.id=x.id||'t'+Math.random().toString(36).slice(2,9); const v={industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||''}; DB._dictSent[x.id]=JSON.stringify(v); ops.push({p:`themeDict/${x.id}`, d:v}); }); DB.c.dict=dict; moved++; }
+  const keys=[]; try{ for(let i=0;i<localStorage.length;i++) keys.push(localStorage.key(i)); }catch(e){}
+  keys.forEach(k=>{
+    if(k.startsWith('nick:')){ const code=k.slice(5), v=LS.get(k,null); if(!v) return;
+      const c=DB.c.companies[code]=DB.c.companies[code]||{code}; Object.assign(c,{nickname:v,nicknameEdited:true,updatedAt:new Date().toISOString()});
+      ops.push({p:`companies/${code}`, d:{code,nickname:v,nicknameEdited:true,updatedAt:c.updatedAt}, merge:true}); moved++; }
+    if(k.startsWith('ans:')){ const [, date, code]=k.split(':'), s=findStock(date,code), v=LS.get(k,null);
+      if(s&&v){ s.answer=v; ops.push({p:`days/${date}/stocks/${code}`, d:{answer:v}, merge:true}); moved++; } }
+  });
+  const q=LS.get('quiz30',{});
+  Object.entries(q).forEach(([i,mark])=>{ const r=REVIEW_ORIG.d30[i]; if(!r) return; const id=qid(r); DB.c.quiz[id]={code:r.code,date:r.date||'',mark}; ops.push({p:`quiz/${id}`, d:DB.c.quiz[id]}); moved++; });
+  cloudWrite(ops);
+  if(moved) setTimeout(()=>toast('이 기기의 기록을 클라우드로 옮겼어요'),300);
+}
+
+/* 샘플 데이터 → 내 Firestore (빈 계정일 때만). 이 기기에 남은 샘플 카드 답도 같이 넣는다 */
+function loadSampleToCloud(){
+  if(!isCloud()){ toast(DB.uid?'불러오는 중이에요. 잠시 후 다시 눌러 주세요':'로그인 후 사용할 수 있어요'); return; }
+  if(Object.keys(DB.c.days).length){ toast('이미 기록이 있어서 샘플을 넣지 않았어요'); return; }
+  const ops=[];
+  Object.entries(SAMPLE.days).forEach(([date,d])=>{
+    const day=dayDoc({date, manual:!!d.manual, lead:d.manual?JSON.parse(JSON.stringify(d.lead)):[]});
+    ops.push({p:`days/${date}`, d:day});
+    if(!day.manual){ day.stocks=d.stocks.map(s=>{ const e=SAMPLE.enrich[s.code]||{};
+      const st={...JSON.parse(JSON.stringify(s)), themeStatus:'ok', sources:[], nickname:e.nickname||'', question:e.question||null, terms:e.terms||[], answer:LS.get(`ans:${date}:${s.code}`,null)||{}};
+      ops.push({p:`days/${date}/stocks/${s.code}`, d:stockToFs(st)}); return st; }); }
+    DB.c.days[date]=day;
+  });
+  Object.values(SAMPLE.companies).forEach(c=>{ const prev=DB.c.companies[c.code]||{};
+    const co={...JSON.parse(JSON.stringify(c)), updatedAt:new Date().toISOString(), myMemo:prev.myMemo||''};
+    if(prev.nicknameEdited){ co.nickname=prev.nickname; co.nicknameEdited=true; }
+    DB.c.companies[c.code]=co; ops.push({p:`companies/${c.code}`, d:companyToFs(co), merge:true}); });
+  cloudWrite(ops); fixDate(); rerender(); toast('샘플 데이터를 넣었어요');
+}
+
+/* 빈 계정 화면 */
+function emptyStart(){
+  return `<div class="empty"><div class="ic">🗂️</div><b>아직 기록이 없어요</b>엑셀 '데일리' 시트를 가져오거나 샘플 데이터로 시작해 보세요.
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button class="smallbtn" onclick="pickFile('xlsx')">엑셀 가져오기</button><button class="smallbtn" onclick="loadSampleToCloud()">샘플 데이터 불러오기</button></div></div>`;
+}
+const REVIEW_ORIG = { d7:REVIEW_SAMPLE.d7, d30:REVIEW_SAMPLE.d30 };
+const _renderHome=renderHome, _renderToday=renderToday, _renderReview=renderReview;
+renderHome = function(){ if(!latestDate()){ document.getElementById('v-home').innerHTML=emptyStart(); return; } _renderHome(); };
+renderToday = function(){ fixDate(); if(!dataStore.day(state.date)||dataStore.day(state.date).manual){ document.getElementById('kwBody').innerHTML=emptyStart(); return; } _renderToday(); };
+renderReview = function(){
+  const has=(date,code)=>{ const d=dataStore.day(date); return !!(d&&(d.stocks||[]).some(s=>s.code===code)); };
+  REVIEW_SAMPLE.d7 = isCloud()? REVIEW_ORIG.d7.filter(r=>{ const e=dataStore.enrich(r.code); return has(r.date,r.code)&&e&&e.question; }) : REVIEW_ORIG.d7;
+  REVIEW_SAMPLE.d30 = isCloud()? REVIEW_ORIG.d30.filter(r=>r.date? has(r.date,r.code) : !!dataStore.company(r.code)) : REVIEW_ORIG.d30;
+  _renderReview();
+};
+
+/* =========================================================
+   3차: 별명 수정 시트 (prompt 대체)
+   ========================================================= */
+function editNick(code){
+  const cur=dataStore.nickname(code)||'';
+  openSheet(`<div class="ph"><h2>별명 ${cur?'수정':'짓기'}</h2><div class="bs">6~12자 추천 · 회사가 바로 떠오르는 한 줄</div></div>
+    <input class="inp" id="nickInp" style="margin-top:18px" maxlength="24" value="${esc(cur)}" placeholder="예) AI 전력 변압기 대장" onkeydown="if(event.key==='Enter'&&!event.isComposing)saveNick('${code}')">
+    <button class="btn" onclick="saveNick('${code}')">저장</button>`);
+  setTimeout(()=>{ const i=document.getElementById('nickInp'); if(i){ i.focus(); i.select(); } },320);
+}
+function saveNick(code){
+  const v=((document.getElementById('nickInp')||{}).value||'').trim();
+  if(!v){ toast('별명을 입력해 주세요'); return; }
+  dataStore.setNickname(code,v); closeSheet(); renderToday(); toast('별명을 바꿨어요');
+}
+
+/* =========================================================
+   3차: 파일 선택 (엑셀 / JSON 복원)
+   ========================================================= */
+function pickFile(kind){
+  if(!isCloud()){ toast(DB.uid?'불러오는 중이에요. 잠시 후 다시 눌러 주세요':'로그인 후 사용할 수 있어요'); return; }
+  const i=document.createElement('input'); i.type='file';
+  i.accept = kind==='xlsx' ? '.xlsx,.xlsm,.xls' : '.json,application/json';
+  i.onchange=()=>{ const f=i.files&&i.files[0]; if(!f) return; (kind==='xlsx'?previewExcel:previewRestore)(f).catch(e=>{ console.warn(e); toast(e.message||'파일을 읽지 못했어요'); }); };
+  i.click();
+}
+
+/* =========================================================
+   3차: 엑셀 '데일리' 시트 가져오기 (SheetJS)
+   A 날짜(2행 날짜 셀, 아래로 이어짐) · B 종목코드 · C 종목명 · D 등락률 · E 거래대금(백만원) · F 상승이유 · G 키워드 · H 대구분
+   ========================================================= */
+function loadXLSX(){
+  if(window.XLSX) return Promise.resolve();
+  return new Promise((ok,ng)=>{ const s=document.createElement('script'); s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload=ok; s.onerror=()=>ng(new Error('엑셀 도구를 불러오지 못했어요 (인터넷 연결 확인)')); document.head.appendChild(s); });
+}
+const pad2 = n => String(n).padStart(2,'0');
+function xlDate(c){
+  if(!c||c.v==null||c.v==='') return null;
+  if(typeof c.v==='number'){ if(c.v>20000&&c.v<80000){ const p=XLSX.SSF.parse_date_code(c.v); if(p) return `${p.y}-${pad2(p.m)}-${pad2(p.d)}`; } return null; }
+  if(c.v instanceof Date&&!isNaN(c.v)) return `${c.v.getFullYear()}-${pad2(c.v.getMonth()+1)}-${pad2(c.v.getDate())}`;
+  const s=String(c.v), m=s.match(/(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
+  if(m) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+  const m2=s.match(/^\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?\s*(\(.\))?\s*$/);
+  if(m2) return `${CONFIG.today.slice(0,4)}-${pad2(m2[1])}-${pad2(m2[2])}`;
+  return null;
+}
+function xlNum(c){ if(!c||c.v==null||c.v==='') return NaN; if(typeof c.v==='number') return c.v; return parseFloat(String(c.v).replace(/[%,+\s원억]/g,'')); }
+const normKey = s => String(s||'').toLowerCase().replace(/\s+/g,'');
+function matchTheme(cands){
+  const dict=getDict();
+  for(const cand of cands){ const k=normKey(cand); if(!k) continue;
+    const hit=dict.find(d=>normKey(d.theme)===k||String(d.aliases||'').split(',').some(a=>normKey(a)===k));
+    if(hit) return hit.theme; }
+  return null;
+}
+async function previewExcel(file){
+  toast('엑셀을 읽는 중…');
+  await loadXLSX();
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellNF:true});
+  const name=wb.SheetNames.find(n=>n.trim()==='데일리')||wb.SheetNames.find(n=>n.includes('데일리'));
+  if(!name) throw new Error("'데일리' 시트를 찾지 못했어요");
+  const ws=wb.Sheets[name]; if(!ws['!ref']) throw new Error("'데일리' 시트가 비어 있어요");
+  const R=XLSX.utils.decode_range(ws['!ref']), cell=(r,c)=>ws[XLSX.utils.encode_cell({r,c})];
+  const days={}; let cur=null, skipped=0;
+  for(let r=Math.max(R.s.r,1); r<=R.e.r; r++){
+    const dt=xlDate(cell(r,0)); if(dt) cur=dt;
+    const codeC=cell(r,1), nameC=cell(r,2);
+    let code=codeC&&codeC.v!=null? String(codeC.w!=null&&typeof codeC.v==='number'?codeC.w:codeC.v).replace(/^'/,'').trim() : '';
+    const nm=nameC&&nameC.v!=null? String(nameC.v).trim() : '';
+    if(!code&&!nm) continue;
+    if(/종목코드|코드/.test(code)||/종목명/.test(nm)) continue;
+    if(/^\d+$/.test(code)) code=code.padStart(6,'0');
+    const rc=cell(r,3); let rate=xlNum(rc); if(rc&&typeof rc.v==='number'&&rc.z&&String(rc.z).includes('%')) rate*=100;
+    const value=xlNum(cell(r,4));
+    if(!cur||!code||!nm||isNaN(rate)){ skipped++; continue; }
+    const reasonC=cell(r,5), kwC=cell(r,6), indC=cell(r,7);
+    const reason=String(reasonC&&reasonC.v!=null?reasonC.v:'').split(/\.\s+|\n+/).map(t=>t.trim().replace(/\.$/,'')).filter(Boolean).slice(0,3);
+    const keywords=String(kwC&&kwC.v!=null?kwC.v:'').split(/[,，、\n]/).map(t=>t.trim().replace(/^#/,'')).filter(Boolean);
+    const industry=String(indC&&indC.v!=null?indC.v:'').trim();
+    const theme=matchTheme([industry, ...keywords]);
+    (days[cur]=days[cur]||{})[code]={ code, name:nm, changeRate:Math.round(rate*100)/100, tradingValue:isNaN(value)?0:value,
+      industry, theme:theme||industry, themeStatus:theme?'ok':'review', reason, keywords };
+  }
+  const dates=Object.keys(days).sort();
+  if(!dates.length) throw new Error("가져올 종목 행이 없어요 (B 종목코드 · C 종목명 확인)");
+  state.pendingImport={days, file:file.name};
+  const total=dates.reduce((n,d)=>n+Object.keys(days[d]).length,0);
+  const show=dates.slice().reverse().slice(0,60);
+  openSheet(`<div class="ph"><h2>엑셀 가져오기</h2><div class="bs">${esc(file.name)} · '${esc(name)}' 시트</div></div>
+    <div class="sec-label">미리보기 · ${dates.length}일 · ${total}종목</div>
+    <div class="mini-list">${show.map(d=>{ const st=Object.values(days[d]), rv=st.filter(s=>s.themeStatus==='review').length;
+      return `<div class="row"><span class="num">${fmtDate(d)} (${dowOf(d)})${DB.c.days[d]&&!DB.c.days[d].manual?'<small>기존 기록과 합침</small>':''}${rv?`<small>검수 필요 ${rv}</small>`:''}</span><span class="num">${st.length}종목</span></div>`; }).join('')}
+      ${dates.length>show.length?`<div class="row"><span>외 ${dates.length-show.length}일</span><span></span></div>`:''}</div>
+    <div class="note">같은 날짜·종목은 엑셀 값으로 바뀌고, 내 답·별명은 그대로 남아요.<br>대구분이 테마 사전에 없으면 '검수 필요'로 표시돼요.${skipped?`<br>읽지 못한 행 ${skipped}개는 건너뜁니다.`:''}</div>
+    <button class="btn" onclick="commitImport()">가져오기</button>`);
+}
+function commitImport(){
+  const P=state.pendingImport; if(!P||!isCloud()) return;
+  const ops=[]; let n=0;
+  Object.entries(P.days).forEach(([date,stocks])=>{
+    let day=DB.c.days[date];
+    if(!day||day.manual){ day={...dayDoc({date}), stocks:[]}; DB.c.days[date]=day; ops.push({p:`days/${date}`, d:dayDoc(day)}); }
+    Object.values(stocks).forEach(s=>{ const i=day.stocks.findIndex(x=>x.code===s.code);
+      if(i>=0){ day.stocks[i]={...day.stocks[i], ...s}; ops.push({p:`days/${date}/stocks/${s.code}`, d:s, merge:true}); }
+      else { const st={...s, sources:[], answer:{}}; day.stocks.push(st); ops.push({p:`days/${date}/stocks/${s.code}`, d:{...s, sources:[]}, merge:true}); }
+      n++; });
+  });
+  const dates=Object.keys(P.days).sort(), last=dates[dates.length-1], y=+last.slice(0,4), m=+last.slice(5,7)-1;
+  state.pendingImport=null; state.date=last; state.open.clear();
+  state.cal={y,m,sel:last}; state.mon={...state.mon,y,m};
+  cloudWrite(ops); closeSheet(); rerender(); toast(`${dates.length}일 · ${n}종목을 가져왔어요`);
+}
+
+/* =========================================================
+   3차: JSON 백업 내보내기 / 복원
+   ========================================================= */
+function backupObject(){
+  const out={ app:'keyword-note', version:3, exportedAt:new Date().toISOString(), settings:DB.c.settings||null,
+    themeDict:(DB.c.dict||[]).map(x=>({id:x.id,industry:x.industry,theme:x.theme,aliases:x.aliases})), days:{}, companies:{}, quiz:DB.c.quiz||{} };
+  Object.entries(DB.c.days).forEach(([date,d])=>{ const o=dayDoc(d); if(d.stocks) o.stocks=Object.fromEntries(d.stocks.map(s=>[s.code,stockToFs(s)])); out.days[date]=o; });
+  Object.entries(DB.c.companies).forEach(([code,c])=>out.companies[code]=companyToFs(c));
+  return out;
+}
+function exportJson(){
+  let out;
+  if(isCloud()) out=backupObject();
+  else { out={config:CONFIG, themeDict:getDict(), answers:{}, nicknames:{}};
+    try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.startsWith('ans:')) out.answers[k.slice(4)]=JSON.parse(localStorage.getItem(k)); if(k.startsWith('nick:')) out.nicknames[k.slice(5)]=JSON.parse(localStorage.getItem(k)); } }catch(e){} }
+  const t=new Date(), stamp=`${t.getFullYear()}${pad2(t.getMonth()+1)}${pad2(t.getDate())}`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'})); a.download=`keyword-note-backup-${stamp}.json`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast(isCloud()?'클라우드 전체를 백업했어요':'백업 파일을 저장했어요');
+}
+async function previewRestore(file){
+  let obj; try{ obj=JSON.parse(await file.text()); }catch(e){ throw new Error('JSON 파일을 읽지 못했어요'); }
+  const v3 = obj&&obj.version===3&&obj.days, legacy = obj&&(obj.answers||obj.nicknames||obj.config);
+  if(!v3&&!legacy) throw new Error('키워드 노트 백업 파일이 아니에요');
+  state.pendingRestore=obj;
+  const nd=v3?Object.keys(obj.days).length:0, ns=v3?Object.values(obj.days).reduce((n,d)=>n+Object.keys(d.stocks||{}).length,0):0;
+  openSheet(`<div class="ph"><h2>JSON 복원</h2><div class="bs">${esc(file.name)}${obj.exportedAt?' · '+esc(new Date(obj.exportedAt).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'}))+' 백업':''}</div></div>
+    <div class="sec-label">파일 내용</div>
+    <div class="mini-list">${v3?`
+      <div class="row"><span>기록한 날</span><span class="num">${nd}일</span></div>
+      <div class="row"><span>종목 카드</span><span class="num">${ns}개</span></div>
+      <div class="row"><span>회사 · 테마 사전</span><span class="num">${Object.keys(obj.companies||{}).length} · ${(obj.themeDict||[]).length}</span></div>`:`
+      <div class="row"><span>카드 답</span><span class="num">${Object.keys(obj.answers||{}).length}개</span></div>
+      <div class="row"><span>별명</span><span class="num">${Object.keys(obj.nicknames||{}).length}개</span></div>`}</div>
+    <div class="note">${v3?'<b>지금 클라우드에 있는 기록을 모두 지우고</b> 이 파일 내용으로 바꿉니다. 되돌리려면 먼저 [백업]으로 현재 상태를 저장해 두세요.':'예전(로그인 전) 백업이에요. 설정·테마 사전·별명을 덮어쓰고, 지금 있는 종목에 카드 답을 채웁니다.'}</div>
+    <button class="btn" style="background:var(--up)" onclick="commitRestore()">덮어쓰기</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">취소</button>`);
+}
+function commitRestore(){
+  const obj=state.pendingRestore; if(!obj||!isCloud()) return; state.pendingRestore=null;
+  const ops=[];
+  if(obj.version===3){
+    const raw={ settings:obj.settings||null, dict:obj.themeDict||[],
+      days:Object.entries(obj.days).map(([id,d])=>{ const {stocks,...rest}=d; return {id, data:rest, stocks:Object.entries(stocks||{}).map(([sid,s])=>({id:sid,data:s}))}; }),
+      companies:Object.entries(obj.companies||{}).map(([id,d])=>({id,data:d})), quiz:Object.entries(obj.quiz||{}).map(([id,d])=>({id,data:d})) };
+    const keep=new Set();
+    if(raw.settings){ ops.push({p:'settings/main', d:raw.settings}); keep.add('settings/main'); }
+    raw.dict.forEach(x=>{ const p=`themeDict/${x.id}`; keep.add(p); ops.push({p, d:{industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||''}}); });
+    raw.days.forEach(d=>{ keep.add(`days/${d.id}`); ops.push({p:`days/${d.id}`, d:dayDoc({...d.data, date:d.id})});
+      d.stocks.forEach(s=>{ const p=`days/${d.id}/stocks/${s.id}`; keep.add(p); ops.push({p, d:s.data}); }); });
+    raw.companies.forEach(c=>{ const p=`companies/${c.id}`; keep.add(p); ops.push({p, d:c.data}); });
+    raw.quiz.forEach(q=>{ const p=`quiz/${q.id}`; keep.add(p); ops.push({p, d:q.data}); });
+    const dels=[];
+    Object.entries(DB.c.days).forEach(([date,d])=>{ (d.stocks||[]).forEach(s=>dels.push(`days/${date}/stocks/${s.code}`)); dels.push(`days/${date}`); });
+    Object.keys(DB.c.companies).forEach(c=>dels.push(`companies/${c}`));
+    Object.keys(DB.c.quiz).forEach(q=>dels.push(`quiz/${q}`));
+    Object.keys(DB._dictSent).forEach(id=>dels.push(`themeDict/${id}`));
+    if(DB.c.settings) dels.push('settings/main');
+    dels.filter(p=>!keep.has(p)).forEach(p=>ops.unshift({p, del:true}));
+    DB.c=buildCache(raw);
+  } else {
+    if(obj.config){ const {minRate,minValue,leadCount,tone,channels}={...CONFIG_DEFAULT,...obj.config}; DB.c.settings={minRate,minValue,leadCount,tone,channels}; ops.push({p:'settings/main', d:DB.c.settings}); }
+    if(obj.themeDict&&obj.themeDict.length){ const d=obj.themeDict.map(x=>({industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||''})); DB.c.dict=d; }
+    Object.entries(obj.nicknames||{}).forEach(([code,v])=>{ const c=DB.c.companies[code]=DB.c.companies[code]||{code}; Object.assign(c,{nickname:v,nicknameEdited:true,updatedAt:new Date().toISOString()}); ops.push({p:`companies/${code}`, d:{code,nickname:v,nicknameEdited:true,updatedAt:c.updatedAt}, merge:true}); });
+    Object.entries(obj.answers||{}).forEach(([k,v])=>{ const [date,code]=k.split(':'), s=findStock(date,code); if(s){ s.answer=v; ops.push({p:`days/${date}/stocks/${code}`, d:{answer:v}, merge:true}); } });
+  }
+  cloudWrite(ops);
+  if(obj.version!==3&&DB.c.dict) dataStore.setDict(DB.c.dict);
+  applyCloudConfig(); fixDate(); closeSheet(); rerender(); toast('복원했어요');
+}
+
+bootFromSnapshot();
 loadConfig();
+fixDate();
 renderHome();
+syncUI();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
