@@ -39,7 +39,8 @@ async function write(ops){
 /* 읽기: 로그인 때 한 번에 전부 (화면은 메모리 캐시로 동기 렌더) */
 async function load(){
   const base = `users/${uid}`, col = p => getDocs(collection(db, `${base}/${p}`));
-  const [s, dict, days, cos, quiz] = await Promise.all([ getDoc(doc(db, `${base}/settings/main`)), col('themeDict'), col('days'), col('companies'), col('quiz') ]);
+  const [s, dict, days, cos, quiz, meta] = await Promise.all([ getDoc(doc(db, `${base}/settings/main`)), col('themeDict'), col('days'), col('companies'), col('quiz'),
+    getDoc(doc(db, `${base}/meta/collector`)).catch(()=>null) ]);
   const dayArr = days.docs.map(d=>({ id:d.id, data:d.data(), stocks:[] }));
   for(let i=0;i<dayArr.length;i+=20){
     await Promise.all(dayArr.slice(i,i+20).map(async d=>{ const ss = await col(`days/${d.id}/stocks`); d.stocks = ss.docs.map(x=>({ id:x.id, data:x.data() })); }));
@@ -48,7 +49,8 @@ async function load(){
     dict: dict.docs.map(d=>({ id:d.id, ...d.data() })),
     days: dayArr,
     companies: cos.docs.map(d=>({ id:d.id, data:d.data() })),
-    quiz: quiz.docs.map(d=>({ id:d.id, data:d.data() })) };
+    quiz: quiz.docs.map(d=>({ id:d.id, data:d.data() })),
+    collector: meta&&meta.exists()? meta.data() : null };
 }
 window.FB = {
   uid: () => uid,
@@ -403,7 +405,18 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
 .dict td{padding:6px 3px;border-bottom:1px solid var(--line)}
 .dict td input{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--paper);font-size:13px}
 .dict td:last-child{width:34px;text-align:center}
-.del{width:30px;height:30px;border-radius:8px;color:var(--ink3)}
+.del{width:30px;height:30px;border-radius:8px;color:var(--ink3);flex:none}
+@media (min-width:761px){#dictRows .subnav{flex-wrap:wrap}}
+.dt-r{display:grid;grid-template-columns:150px 1.2fr 1fr;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.dt-r:last-child{border-bottom:0}
+.dt-t{font-size:14px;font-weight:700;padding-top:7px;word-break:keep-all}
+.dt-t small,.dt-r label small{display:block;font-size:12px;color:var(--ink3);font-weight:500}
+.dt-r label small{display:none}
+.dt-r textarea{display:block;width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--paper);font-size:13px;line-height:1.5;resize:none;field-sizing:content;min-height:36px}
+@media (max-width:760px){.dt-r{grid-template-columns:1fr}.dt-r label small{display:block;margin-bottom:2px}}
+.cat-r{display:flex;gap:6px;align-items:center;padding:6px 0}
+.cat-r .inp:first-child{flex:1;min-width:0}
+.cat-r .smallbtn{flex:none;white-space:nowrap}
 .smallbtn{height:40px;padding:0 14px;border-radius:10px;background:var(--soft);font-weight:700;font-size:13px}
 
 /* ===== 4차: 검수 ===== */
@@ -473,9 +486,9 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
 /* =========================================================
    설정값 (2차: 설정 탭에서 수정)
    ========================================================= */
-const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: '2026-12-10', tone:'C', channels:['',''] };
+const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', channels:['',''] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-10 17:40 검수';
+var BUILD='2026-12-14 13:44';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -563,6 +576,7 @@ function buildEnrich(){
   return m;
 }
 const qid = r => `${r.date||'co'}_${r.code}`;
+const dictVal = x => ({industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||'',desc:x.desc||'',order:Number.isFinite(x.order)?x.order:0});
 const dataStore = {
   dayKeys(){ return Object.keys(isCloud()?DB.c.days:SAMPLE.days).sort(); },
   day(date){ return isCloud()? DB.c.days[date] : SAMPLE.days[date]; },
@@ -595,8 +609,8 @@ const dataStore = {
   setDict(d){
     if(!isCloud()) return LS.set('themeDict',d);
     const ops=[], keep=new Set();
-    if(d){ d.forEach(x=>{ if(!x.id) x.id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      const v={industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||''}, j=JSON.stringify(v); keep.add(x.id);
+    if(d){ d.forEach((x,i)=>{ if(!Number.isFinite(x.order)) x.order=i; if(!x.id) x.id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      const v=dictVal(x), j=JSON.stringify(v); keep.add(x.id);
       if(DB._dictSent[x.id]!==j){ ops.push({p:`themeDict/${x.id}`, d:v}); DB._dictSent[x.id]=j; } }); }
     Object.keys(DB._dictSent).forEach(id=>{ if(!keep.has(id)){ ops.push({p:`themeDict/${id}`, del:true}); delete DB._dictSent[id]; } });
     DB.c.dict=d&&d.length?d:null; cloudWrite(ops);
@@ -646,7 +660,7 @@ function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.
 /* =========================================================
    상태
    ========================================================= */
-const state = { view:'home', sub:'today', date:'2026-12-03', sort:'theme', open:new Set(), q:'', cal:{y:2026,m:11,sel:null}, mon:{y:2026,m:11,sort:'days'}, revealed:{} };
+const state = { view:'home', sub:'today', date:'2026-12-03', sort:'theme', open:new Set(), q:'', cal:{y:2026,m:11,sel:null}, mon:{y:2026,m:11,sort:'days'}, revealed:{}, dict:{ind:null,q:'',cat:null,box:false} };
 const latestDate = () => dataStore.dayKeys().filter(k=>!dataStore.day(k).manual).slice(-1)[0];
 
 /* =========================================================
@@ -660,13 +674,15 @@ function renderHome(){
   const leadNames = A.lead.map(l=>l.theme).join(' · ');
   const decDays = dataStore.dayKeys().filter(k=>k.startsWith('2026-12')).length;
   const top3 = monthTop(2026,11).slice(0,3);
+  syncReview(); const n7 = REVIEW_SAMPLE.d7.length, n30 = REVIEW_SAMPLE.d30.length;
   document.getElementById('v-home').innerHTML = `
   <div class="stats">
     <button class="stat main" onclick="go('kw','today')"><div class="k">오늘 급등 · ${fmtDate(date).slice(5)} (${dowOf(date)})</div><div class="v num">${total}<small>종목</small></div><div class="d">+9% 이상 · 거래대금 500억↑</div></button>
     <div class="stat"><div class="k">주도 테마</div><div class="v num">${A.lead.length}<small>개</small></div><div class="d">${esc(leadNames||'없음')}</div></div>
     <div class="stat"><div class="k">카드 저장</div><div class="v num">${sv}<small>/${total}</small></div><div class="d">회사 공부 진행률</div></div>
-    <div class="stat"><div class="k">12월 기록</div><div class="v num">${decDays}<small>일</small></div><div class="d">복습 대기 4개</div></div>
+    <div class="stat"><div class="k">12월 기록</div><div class="v num">${decDays}<small>일</small></div><div class="d">복습 대기 ${n7+n30}개</div></div>
   </div>
+  ${collectorLine()}
 
   <div class="home-grid">
   <div>
@@ -689,10 +705,10 @@ function renderHome(){
       </div>
     </details>
 
-    <details class="box" open><summary><span class="tri">▶</span><h2>복습</h2><span class="badge num">4</span><span class="r" onclick="event.preventDefault();go('kw','review')" style="color:var(--accent)">복습하기 →</span></summary>
+    <details class="box" open><summary><span class="tri">▶</span><h2>복습</h2><span class="badge num">${n7+n30}</span><span class="r" onclick="event.preventDefault();go('kw','review')" style="color:var(--accent)">복습하기 →</span></summary>
       <div class="in"><div class="review">
-        <div class="rv" style="background:var(--bg);box-shadow:none"><div class="k">7일 채점</div><div class="v num">2<small>개</small></div><div class="d">내 예측이 맞았을까?</div></div>
-        <div class="rv" style="background:var(--bg);box-shadow:none"><div class="k">30일 퀴즈</div><div class="v num">2<small>개</small></div><div class="d">별명만 보고 맞히기</div></div>
+        <div class="rv" style="background:var(--bg);box-shadow:none"><div class="k">7일 채점</div><div class="v num">${n7}<small>개</small></div><div class="d">내 예측이 맞았을까?</div></div>
+        <div class="rv" style="background:var(--bg);box-shadow:none"><div class="k">30일 퀴즈</div><div class="v num">${n30}<small>개</small></div><div class="d">별명만 보고 맞히기</div></div>
       </div></div>
     </details>
   </div>
@@ -1008,7 +1024,7 @@ function renderReview(){
   const allDays = dataStore.dayKeys().filter(k=>!dataStore.day(k).manual);
   const totalCards = allDays.reduce((n,k)=>n+dataStore.stocks(k).length,0);
   const savedCards = allDays.reduce((n,k)=>n+savedCount(k),0);
-  const d7 = REVIEW_SAMPLE.d7.map(r=>{ const s=stockOf(r.date,r.code), e=dataStore.enrich(r.code), a=dataStore.answer(r.date,r.code);
+  const d7 = REVIEW_SAMPLE.d7.map(r=>{ const s=stockOf(r.date,r.code), e=s&&s.question?{question:s.question}:dataStore.enrich(r.code), a=dataStore.answer(r.date,r.code);
     const myIdx = a.choice!=null?a.choice:null; const pos = myIdx===0, neg = myIdx===2;
     const hit = myIdx==null?null : (pos&&r.result>0)||(neg&&r.result<=0);
     return {...r,s,e,a,myIdx,hit}; });
@@ -1021,7 +1037,8 @@ function renderReview(){
       <div class="stat"><div class="k">기억남</div><div class="v num">${Object.values(rv).filter(v=>v==='o').length}<small>/${REVIEW_SAMPLE.d30.length}</small></div><div class="d">30일 퀴즈</div></div>
     </div>
 
-    <div class="group"><div class="gh"><h3>7일 채점</h3><span class="sample">예시 결과</span><span class="st">질문 답 기준</span></div>
+    <div class="group"><div class="gh"><h3>7일 채점</h3>${isCloud()?'':'<span class="sample">예시 결과</span>'}<span class="st">질문 답 기준</span></div>
+    ${!d7.length&&isCloud()?'<div class="note">7거래일이 지나면 여기서 채점돼요</div>':''}
     ${d7.map(x=>`<div class="qz">
       <div class="top1"><span class="num">${x.date.slice(5).replace('-','/')} 급등 · 7일 경과</span>${x.hit==null?'<span class="mark" style="background:var(--soft);color:var(--ink3)">미응답</span>':x.hit?'<span class="mark o">○ 적중</span>':'<span class="mark x">✕ 빗나감</span>'}</div>
       <div class="big">🏷 ${esc(dataStore.nickname(x.code)||'')} <span style="font-size:14px;color:var(--ink3);font-weight:600">${esc(x.s.name)}</span></div>
@@ -1032,8 +1049,9 @@ function renderReview(){
     </div>`).join('')}</div>
 
     <div class="group"><div class="gh"><h3>30일 퀴즈</h3><span class="st">별명만 보고 떠올려 보세요</span></div>
+    ${!REVIEW_SAMPLE.d30.length&&isCloud()?'<div class="note">약 30일 전 기록이 쌓이면 퀴즈가 나와요</div>':''}
     ${REVIEW_SAMPLE.d30.map((r,i)=>{ const s=stockOf(r.date,r.code), c=dataStore.company(r.code), open=state.revealed[i];
-      const name = s?s.name:c.name, why = s? s.reason[0] : c.oneLine, what = c? c.cards.what : (s.industry+' › '+s.theme);
+      const name = s?s.name:c.name, why = s? ((s.reason||[])[0]||'') : c.oneLine, what = c&&c.cards? c.cards.what : (s.industry+' › '+s.theme);
       return `<div class="qz">
         <div class="top1"><span>${r.date?r.date.slice(5).replace('-','/')+' 급등':'회사사전'}</span><span>Q${i+1}</span></div>
         <div class="big">🏷 ${esc(dataStore.nickname(r.code)||'')}</div>
@@ -1057,7 +1075,6 @@ function applyTone(){ document.documentElement.dataset.tone = CONFIG.tone; }
 function loadConfig(){ const c=dataStore.config(); if(c) Object.assign(CONFIG,c,{today:CONFIG.today}); applyTone(); }
 function saveConfig(){ const {minRate,minValue,leadCount,tone,channels}=CONFIG; dataStore.setConfig({minRate,minValue,leadCount,tone,channels:[...channels]}); }
 function renderSettings(){
-  const dict = getDict();
   const tones = [['C','기존 사이트 톤','가계부·레시피와 같은 남색',['#F3F3F0','#FFFFFF','#2D3E5C']],['A','증권앱 다크','검은 배경, 높은 대비',['#0F1115','#191C22','#4C7BD9']],['B','라이트 공부노트','아이보리 종이 느낌',['#FAF7F0','#FFFEFA','#5A4632']]];
   document.getElementById('v-set').innerHTML = `
   <details class="box" open><summary><span class="tri">▶</span><h2>디자인 톤</h2></summary><div class="in">
@@ -1076,15 +1093,7 @@ function renderSettings(){
     ${[0,1].map(i=>`<div class="set-row"><span class="t">정보${i+1}</span><input class="inp" style="max-width:260px" placeholder="채널 이름" value="${esc(CONFIG.channels[i]||'')}" onchange="CONFIG.channels[${i}]=this.value;saveConfig();toast('저장했어요')"></div>`).join('')}
   </div></details>
 
-  <details class="box"><summary><span class="tri">▶</span><h2>테마 사전</h2><span class="badge num">${dict.length}</span><span class="r" style="color:var(--ink3);font-weight:500">산업 › 테마 · 별칭</span></summary><div class="in scrollx">
-    <table class="dict"><tbody>${dict.map((d,i)=>`<tr>
-      <td><input value="${esc(d.industry)}" onchange="dictEdit(${i},'industry',this.value)" placeholder="산업"></td>
-      <td><input value="${esc(d.theme)}" onchange="dictEdit(${i},'theme',this.value)" placeholder="테마"></td>
-      <td><input value="${esc(d.aliases)}" onchange="dictEdit(${i},'aliases',this.value)" placeholder="별칭(쉼표)"></td>
-      <td><button class="del" onclick="dictDel(${i})">✕</button></td></tr>`).join('')}</tbody></table>
-    <div style="display:flex;gap:8px;margin-top:12px"><button class="smallbtn" onclick="dictAdd()">+ 테마 추가</button><button class="smallbtn" onclick="dictSave(null);renderSettings()">처음 상태로</button></div>
-    <div class="note">앤트위키의 산업·테마 분류를 참고해 직접 정리하는 목록입니다. 자동 수집 때 AI가 이 목록 안에서 테마를 고르고, 없으면 '검수 필요'로 표시합니다.</div>
-  </div></details>
+  <details class="box" ${state.dict.box?'open':''} ontoggle="state.dict.box=this.open"><summary><span class="tri">▶</span><h2>테마 사전</h2><span class="badge num" id="dictCount"></span><span class="r" style="color:var(--ink3);font-weight:500">산업 › 테마 · 별칭 · 한 줄 설명</span></summary><div class="in" id="dictBox"></div></details>
 
   <details class="box"><summary><span class="tri">▶</span><h2>데이터</h2></summary><div class="in">
     <div class="set-row"><span class="t">JSON 내보내기<small>${isCloud()?'클라우드 전체 백업':'내 답·별명·설정 백업'}</small></span><button class="smallbtn" onclick="exportJson()">내보내기</button></div>
@@ -1095,11 +1104,138 @@ function renderSettings(){
     <div class="note num">v${BUILD}</div>
   </div></details>
   <div style="height:20px"></div>`;
+  renderDict();
 }
 function dictSave(d){ dataStore.setDict(d); }
-function dictEdit(i,k,v){ const d=getDict(); d[i][k]=v; dictSave(d); }
-function dictDel(i){ const d=getDict(); d.splice(i,1); dictSave(d); renderSettings(); }
-function dictAdd(){ const d=getDict(); d.push({industry:'',theme:'',aliases:''}); dictSave(d); renderSettings(); }
+/* 산업 목록(사전 순서대로). 테마가 아직 없는 산업은 theme:'' 인 자리표시 항목 하나로 남긴다 */
+function dictInds(d){ return [...new Set(d.map(x=>x.industry))]; }
+function dictAliases(x){ return String(x.aliases||'').split(/[,，、\n]/).map(a=>a.trim()).filter(Boolean); }
+/* 같은 이름이 두 테마에 있으면 자동 분류가 엉뚱한 쪽으로 가므로, 먼저 쓰고 있는 항목을 찾는다 */
+function dictOwner(d,name,self){ const k=normKey(name); return k? d.find(x=>x!==self&&(normKey(x.theme)===k||dictAliases(x).some(a=>normKey(a)===k))) : null; }
+function renderDict(){
+  const el=document.getElementById('dictBox'); if(!el) return;
+  const d=getDict(), inds=dictInds(d), S=state.dict;
+  if(!inds.includes(S.ind)) S.ind=inds[0];
+  document.getElementById('dictCount').textContent=d.filter(x=>x.theme).length;
+  el.innerHTML=`
+    <div style="display:flex;gap:8px"><input class="inp" id="dictQ" placeholder="테마 · 별칭 · 설명 검색" value="${esc(S.q)}" oninput="state.dict.q=this.value;renderDictRows()"><button class="smallbtn" style="flex:none" onclick="openCat()">카테고리 수정</button></div>
+    <div id="dictRows"></div>
+    <div class="note">별칭은 같은 뜻의 다른 이름을 쉼표로 나눠 적습니다. 고치면 바로 저장됩니다. 자동 수집 때 AI가 이 목록 안에서 테마를 고르고, 없으면 '검수 필요'로 표시합니다.</div>`;
+  renderDictRows();
+}
+function renderDictRows(){
+  const el=document.getElementById('dictRows'); if(!el) return;
+  const d=getDict(), S=state.dict, q=normKey(S.q);
+  const rows=d.map((x,i)=>({x,i})).filter(({x})=>x.theme&&(q? normKey([x.theme,x.aliases,x.desc].join('|')).includes(q) : x.industry===S.ind));
+  el.innerHTML=`${q?`<div class="sumline"><span>검색 결과 <b class="num">${rows.length}</b>개</span></div>`:
+    `<nav class="subnav" style="padding-top:12px">${dictInds(d).map((n,i)=>`<button class="${n===S.ind?'on':''}" onclick="state.dict.ind=dictInds(getDict())[${i}];renderDictRows()">${esc(n||'(산업 없음)')} <span class="num">${d.filter(x=>x.industry===n&&x.theme).length}</span></button>`).join('')}</nav>`}
+    <div class="dt">${rows.map(({x,i})=>`<div class="dt-r"><div class="dt-t">${esc(x.theme)}${q?`<small>${esc(x.industry)}</small>`:''}</div>
+      <label><small>별칭</small><textarea rows="2" placeholder="별칭(쉼표)" onkeydown="dictKey(event)" onchange="dictEdit(${i},'aliases',this)">${esc(x.aliases||'')}</textarea></label>
+      <label><small>한 줄 설명</small><textarea rows="2" placeholder="한 줄 설명" onkeydown="dictKey(event)" onchange="dictEdit(${i},'desc',this)">${esc(x.desc||'')}</textarea></label></div>`).join('')
+      ||`<div class="placeholder" style="margin-top:10px">${q?'맞는 테마가 없어요.':"아직 테마가 없어요. '카테고리 수정'에서 추가해 주세요."}</div>`}</div>`;
+  const on=el.querySelector('.subnav .on'); if(on) on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-60;
+}
+function dictKey(e){ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); e.target.blur(); } }
+function dictEdit(i,k,el){
+  const d=getDict(), x=d[i]; let msg='저장했어요';
+  if(k==='aliases'){
+    const seen=new Set([normKey(x.theme)]), keep=[], dup=[];
+    dictAliases({aliases:el.value}).forEach(a=>{ const n=normKey(a); if(seen.has(n)) return; seen.add(n);
+      const o=dictOwner(d,a,x); if(o) dup.push(`'${a}'은(는) ${o.theme}에 이미 있어 뺐어요`); else keep.push(a); });
+    x.aliases=keep.join(', '); if(dup.length) msg=dup[0]+(dup.length>1?` 외 ${dup.length-1}개`:'');
+  } else x[k]=el.value.replace(/\s+/g,' ').trim();
+  el.value=x[k]; dictSave(d); toast(msg);
+}
+
+/* ---- 카테고리 수정: 산업·테마 이름 바꾸기, 추가, 옮기기, 삭제 ---- */
+function openCat(){ state.dict.cat=null; openSheet(`<div class="ph"><h2>카테고리 수정</h2></div><div id="catBody"></div>`); renderCat(); }
+function catDone(d,msg){ d.forEach((x,i)=>x.order=i); dictSave(d); renderCat(); renderDict(); updateFixCount(); if(msg) toast(msg); }
+function renderCat(){
+  const el=document.getElementById('catBody'); if(!el) return;
+  const d=getDict(), inds=dictInds(d), cur=state.dict.cat;
+  if(cur==null||!inds.includes(cur)){
+    state.dict.cat=null;
+    el.innerHTML=`<div class="sec-label">산업 ${inds.length}개</div>
+      ${inds.map((n,i)=>`<div class="cat-r"><input class="inp" value="${esc(n)}" placeholder="산업 이름" aria-label="산업 이름" onchange="catRenameInd(${i},this)">
+        <button class="smallbtn" onclick="state.dict.cat=dictInds(getDict())[${i}];renderCat();document.getElementById('sheet').scrollTop=0">테마 <span class="num">${d.filter(x=>x.industry===n&&x.theme).length}</span> ›</button>
+        <button class="del" aria-label="위로" ${i?'':'disabled style="opacity:.3"'} onclick="catMove(${i},-1)">↑</button><button class="del" aria-label="아래로" ${i<inds.length-1?'':'disabled style="opacity:.3"'} onclick="catMove(${i},1)">↓</button><button class="del" aria-label="산업 삭제" onclick="catDelInd(${i},this)">✕</button></div>`).join('')}
+      <div class="cat-r"><input class="inp" id="catNew" placeholder="새 산업 이름" onkeydown="if(event.key==='Enter'&&!event.isComposing) catAddInd()"><button class="smallbtn" onclick="catAddInd()">+ 산업 추가</button></div>
+      <div class="note">이름을 바꾸면 지난 기록의 산업·테마 이름도 함께 바뀝니다. 삭제는 사전에서만 지우고 기록은 그대로 둡니다.</div>`;
+    return;
+  }
+  const rows=d.map((x,i)=>({x,i})).filter(({x})=>x.industry===cur&&x.theme);
+  el.innerHTML=`<button class="lnk" style="margin-top:14px" onclick="state.dict.cat=null;renderCat()">‹ 산업 목록</button>
+    <div class="sec-label" style="margin-top:14px">${esc(cur||'(산업 없음)')} · 테마 ${rows.length}개</div>
+    ${rows.map(({x,i})=>`<div class="cat-r"><input class="inp" value="${esc(x.theme)}" placeholder="테마 이름" aria-label="테마 이름" onchange="catRenameTheme(${i},this)">
+      <select class="inp" style="max-width:150px" aria-label="산업 옮기기" onchange="catMoveTheme(${i},this.value)">${inds.map((n,j)=>`<option value="${j}" ${n===cur?'selected':''}>${esc(n||'(산업 없음)')}</option>`).join('')}</select>
+      <button class="del" aria-label="테마 삭제" onclick="catDelTheme(${i},this)">✕</button></div>`).join('')}
+    <div class="cat-r"><input class="inp" id="catNew" placeholder="새 테마 이름" onkeydown="if(event.key==='Enter'&&!event.isComposing) catAddTheme()"><button class="smallbtn" onclick="catAddTheme()">+ 테마 추가</button></div>
+    <div class="note">오른쪽 목록에서 다른 산업을 고르면 그 산업으로 옮겨집니다.</div>`;
+}
+/* 이름이 바뀐 산업·테마를 지난 기록(종목·회사)에도 반영. 답·메모는 건드리지 않는다 */
+function catSyncRecords(from,to){
+  if(!isCloud()) return 0;
+  const ops=[], hit=o=>o&&o.industry===from.industry&&o.theme===from.theme;
+  Object.entries(DB.c.days).forEach(([date,day])=>(day.stocks||[]).forEach(s=>{ if(hit(s)){ s.industry=to.industry; s.theme=to.theme; ops.push({p:`days/${date}/stocks/${s.code}`, d:{industry:to.industry,theme:to.theme}, merge:true}); } }));
+  const n=ops.length;
+  Object.entries(DB.c.companies).forEach(([code,c])=>{ if(hit(c)){ c.industry=to.industry; c.theme=to.theme; ops.push({p:`companies/${code}`, d:{industry:to.industry,theme:to.theme}, merge:true}); } });
+  cloudWrite(ops); return n;
+}
+const catMsg = n => '바꿨어요'+(n?` · 지난 기록 ${n}건도 함께 변경`:'');
+function catRenameInd(i,el){
+  const d=getDict(), old=dictInds(d)[i], v=el.value.replace(/\s+/g,' ').trim();
+  if(!v||v===old){ el.value=old; return; }
+  if(dictInds(d).some(n=>n!==old&&normKey(n)===normKey(v))){ el.value=old; toast('같은 이름의 산업이 이미 있어요'); return; }
+  let n=0; d.filter(x=>x.industry===old).forEach(x=>{ if(x.theme) n+=catSyncRecords(x,{industry:v,theme:x.theme}); x.industry=v; });
+  if(state.dict.ind===old) state.dict.ind=v;
+  catDone(d,catMsg(n));
+}
+function catMove(i,dir){
+  const d=getDict(), inds=dictInds(d), j=i+dir; if(j<0||j>=inds.length) return;
+  [inds[i],inds[j]]=[inds[j],inds[i]]; catDone(inds.flatMap(n=>d.filter(x=>x.industry===n)));
+}
+/* 삭제는 두 번 눌러야 실행 (팝업 대신) */
+function catArm(btn,msg){
+  if(btn.dataset.arm) return true;
+  btn.dataset.arm=1; btn.textContent='삭제'; btn.style.cssText='color:var(--up);font-size:12px;font-weight:700'; toast(msg);
+  setTimeout(()=>{ if(btn.isConnected){ delete btn.dataset.arm; btn.textContent='✕'; btn.style.cssText=''; } },4000); return false;
+}
+function catDelInd(i,btn){
+  const d=getDict(), n=dictInds(d)[i], c=d.filter(x=>x.industry===n&&x.theme).length;
+  if(!catArm(btn,c?`한 번 더 누르면 '${n}' 산업과 테마 ${c}개가 사전에서 지워져요`:`한 번 더 누르면 '${n}' 산업이 지워져요`)) return;
+  catDone(d.filter(x=>x.industry!==n),'삭제했어요');
+}
+function catAddInd(){
+  const d=getDict(), v=document.getElementById('catNew').value.replace(/\s+/g,' ').trim(); if(!v) return;
+  if(dictInds(d).some(n=>normKey(n)===normKey(v))){ toast('같은 이름의 산업이 이미 있어요'); return; }
+  d.push({industry:v,theme:'',aliases:'',desc:''}); state.dict.cat=v; state.dict.ind=v; catDone(d,'산업을 추가했어요. 테마를 넣어 주세요');
+}
+function catTaken(d,v,self){ const o=dictOwner(d,v,self); if(o) toast(`이미 있어요: ${o.industry} › ${o.theme}${normKey(o.theme)===normKey(v)?'':'의 별칭'}`); return !!o; }
+function catRenameTheme(i,el){
+  const d=getDict(), x=d[i], v=el.value.replace(/\s+/g,' ').trim();
+  if(!v||v===x.theme||catTaken(d,v,x)){ el.value=x.theme; return; }
+  const n=catSyncRecords(x,{industry:x.industry,theme:v}); x.theme=v;
+  x.aliases=dictAliases(x).filter(a=>normKey(a)!==normKey(v)).join(', '); catDone(d,catMsg(n));
+}
+function catMoveTheme(i,j){
+  const d=getDict(), x=d[i], from=x.industry, to=dictInds(d)[+j]; if(to===from) return;
+  const n=catSyncRecords(x,{industry:to,theme:x.theme}), inds=dictInds(d);
+  if(!d.some(y=>y!==x&&y.industry===from)) d.push({industry:from,theme:'',aliases:'',desc:''});
+  x.industry=to; const rest=d.filter(y=>y!==x&&!(y.industry===to&&!y.theme)); rest.push(x);
+  catDone(inds.flatMap(k=>rest.filter(y=>y.industry===k)),`${to}(으)로 옮겼어요`+(n?` · 지난 기록 ${n}건도 변경`:''));
+}
+function catDelTheme(i,btn){
+  const d=getDict(), x=d[i];
+  if(!catArm(btn,`한 번 더 누르면 '${x.theme}' 테마가 별칭·설명과 함께 지워져요`)) return;
+  if(d.filter(y=>y.industry===x.industry).length===1) d[i]={industry:x.industry,theme:'',aliases:'',desc:''}; else d.splice(i,1);
+  catDone(d,'삭제했어요');
+}
+function catAddTheme(){
+  const d=getDict(), cur=state.dict.cat, v=document.getElementById('catNew').value.replace(/\s+/g,' ').trim(); if(!v||catTaken(d,v,null)) return;
+  const hold=d.find(x=>x.industry===cur&&!x.theme);
+  if(hold) hold.theme=v; else { let at=d.length; d.forEach((x,i)=>{ if(x.industry===cur) at=i+1; }); d.splice(at,0,{industry:cur,theme:v,aliases:'',desc:''}); }
+  catDone(d,'테마를 추가했어요'); const f=document.getElementById('catNew'); if(f) f.focus();
+}
 
 /* =========================================================
    3차: Firestore 형식 변환 — Firestore는 배열 안 배열을 못 담으므로
@@ -1122,13 +1258,14 @@ function dayDoc(d){ return { date:d.date, manual:!!d.manual, lead:d.lead||[], st
 function buildCache(raw){
   const c={ settings:raw.settings||null, dict:null, days:{}, companies:{}, quiz:{} };
   DB._dictSent={};
-  if(raw.dict&&raw.dict.length){ c.dict=raw.dict.map(x=>({id:x.id,industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||''}));
-    c.dict.forEach(x=>DB._dictSent[x.id]=JSON.stringify({industry:x.industry,theme:x.theme,aliases:x.aliases})); }
+  if(raw.dict&&raw.dict.length){ c.dict=raw.dict.map((x,i)=>({id:x.id,...dictVal(Number.isFinite(x.order)?x:{...x,order:i})})).sort((a,b)=>a.order-b.order);
+    c.dict.forEach(x=>DB._dictSent[x.id]=JSON.stringify(dictVal(x))); }
   (raw.days||[]).forEach(d=>{ const v=d.data||{}; const day=dayDoc({...v, date:d.id});
     if(!day.manual) day.stocks=(d.stocks||[]).map(s=>stockFromFs(s.id,s.data));
     c.days[d.id]=day; });
   (raw.companies||[]).forEach(x=>c.companies[x.id]=companyFromFs(x.id,x.data));
   (raw.quiz||[]).forEach(x=>c.quiz[x.id]=x.data);
+  c.collector = raw.collector||null;
   return c;
 }
 
@@ -1175,7 +1312,8 @@ const KN = {
     DB.queue=LS.get('kn:queue:'+u.uid,[]); DB.loading=true; syncUI(); flush();
   },
   loaded(raw){
-    DB.loading=false; DB.firstLogin=!raw.settings; DB.c=buildCache(raw); DB.mode='cloud'; DB._enr=null;
+    const onLatest=state.date===latestDate();   // 최신 날짜를 보고 있었으면 새로 온 최신 날짜로 넘긴다
+    DB.loading=false; DB.firstLogin=!raw.settings; DB.c=buildCache(raw); DB.mode='cloud'; DB._enr=null; if(onLatest) state.date=latestDate()||state.date;
     migrateLocal(); applyCloudConfig(); fixDate(); snapSave(); rerender(); syncUI(); updateFixCount();
   },
   loadFailed(e){
@@ -1206,7 +1344,7 @@ function bootFromSnapshot(){
   const uid=LS.get('kn:lastUid',null); if(!uid) return;
   const c=LS.get('kn:snap:'+uid,null); if(!c||!c.days) return;
   DB.mode='cloud'; DB.uid=uid; DB.c=c; DB.user=LS.get('kn:lastUser',null); DB.queue=LS.get('kn:queue:'+uid,[]);
-  DB._dictSent={}; (c.dict||[]).forEach(x=>DB._dictSent[x.id]=JSON.stringify({industry:x.industry,theme:x.theme,aliases:x.aliases}));
+  DB._dictSent={}; (c.dict||[]).forEach(x=>DB._dictSent[x.id]=JSON.stringify(dictVal(x)));
 }
 
 /* 첫 로그인: 이 기기 localStorage(ans:·nick:·config·themeDict·quiz30)를 Firestore로 1회 이전 */
@@ -1218,7 +1356,7 @@ function migrateLocal(){
   ops.push({p:'settings/main', d:DB.c.settings});
   let moved=0;
   const dict=LS.get('themeDict',null);
-  if(dict&&dict.length&&!DB.c.dict){ dict.forEach(x=>{ x.id=x.id||'t'+Math.random().toString(36).slice(2,9); const v={industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||''}; DB._dictSent[x.id]=JSON.stringify(v); ops.push({p:`themeDict/${x.id}`, d:v}); }); DB.c.dict=dict; moved++; }
+  if(dict&&dict.length&&!DB.c.dict){ dict.forEach((x,i)=>{ x.id=x.id||'t'+Math.random().toString(36).slice(2,9); if(!Number.isFinite(x.order)) x.order=i; const v=dictVal(x); DB._dictSent[x.id]=JSON.stringify(v); ops.push({p:`themeDict/${x.id}`, d:v}); }); DB.c.dict=dict; moved++; }
   const keys=[]; try{ for(let i=0;i<localStorage.length;i++) keys.push(localStorage.key(i)); }catch(e){}
   keys.forEach(k=>{
     if(k.startsWith('nick:')){ const code=k.slice(5), v=LS.get(k,null); if(!v) return;
@@ -1262,12 +1400,31 @@ const REVIEW_ORIG = { d7:REVIEW_SAMPLE.d7, d30:REVIEW_SAMPLE.d30 };
 const _renderHome=renderHome, _renderToday=renderToday, _renderReview=renderReview;
 renderHome = function(){ if(!latestDate()){ document.getElementById('v-home').innerHTML=emptyStart(); return; } _renderHome(); };
 renderToday = function(){ fixDate(); if(!dataStore.day(state.date)||dataStore.day(state.date).manual){ document.getElementById('kwBody').innerHTML=emptyStart(); return; } _renderToday(); };
-renderReview = function(){
-  const has=(date,code)=>{ const d=dataStore.day(date); return !!(d&&(d.stocks||[]).some(s=>s.code===code)); };
-  REVIEW_SAMPLE.d7 = isCloud()? REVIEW_ORIG.d7.filter(r=>{ const e=dataStore.enrich(r.code); return has(r.date,r.code)&&e&&e.question; }) : REVIEW_ORIG.d7;
-  REVIEW_SAMPLE.d30 = isCloud()? REVIEW_ORIG.d30.filter(r=>r.date? has(r.date,r.code) : !!dataStore.company(r.code)) : REVIEW_ORIG.d30;
-  _renderReview();
-};
+/* 4차: 복습 = 실제 데이터 (로그인 전엔 샘플 그대로)
+   7일 채점: question + result7d(수집기가 7거래일 뒤 채움)가 있는 종목 · 30일 퀴즈: 약 30일 전(±4일) 기록 중 별명 있는 종목 최대 5개 */
+function syncReview(){
+  if(!isCloud()){ REVIEW_SAMPLE.d7=REVIEW_ORIG.d7; REVIEW_SAMPLE.d30=REVIEW_ORIG.d30; return; }
+  const keys=dataStore.dayKeys().filter(k=>!dataStore.day(k).manual), d7=[];
+  keys.slice().reverse().forEach(k=>dataStore.stocks(k).forEach(s=>{
+    if(s.question&&s.question.text&&s.result7d&&typeof s.result7d.changeRate==='number') d7.push({date:k,code:s.code,result:s.result7d.changeRate}); }));
+  const target=new Date(CONFIG.today+'T00:00:00').getTime()-30*864e5;
+  let best=null, bd=1e9;
+  keys.forEach(k=>{ const diff=Math.abs(new Date(k+'T00:00:00').getTime()-target)/864e5; if(diff<=4&&diff<bd){ bd=diff; best=k; } });
+  const d30 = best? dataStore.stocks(best).filter(s=>dataStore.nickname(s.code)).sort((a,b)=>b.changeRate-a.changeRate).slice(0,5).map(s=>({date:best,code:s.code})) : [];
+  if(JSON.stringify(d30)!==JSON.stringify(REVIEW_SAMPLE.d30)) state.revealed={};
+  REVIEW_SAMPLE.d7=d7; REVIEW_SAMPLE.d30=d30;
+}
+renderReview = function(){ syncReview(); _renderReview(); };
+/* 4차: 홈 수집 상태 한 줄 (meta/collector) */
+function collectorLine(){
+  const m=isCloud()&&DB.c.collector; if(!m||!m.lastRun) return '';
+  const t=new Date(new Date(m.lastRun).getTime()+9*36e5), p=n=>String(n).padStart(2,'0');
+  const when=`${p(t.getUTCMonth()+1)}/${p(t.getUTCDate())} ${p(t.getUTCHours())}:${p(t.getUTCMinutes())}`;
+  const c = m.status==='ok'?'var(--ok)': m.status==='partial'?'#E3A64B':'var(--up)';
+  const miss=(m.missing||[]).length? ` · ${(m.missing||[]).join(', ')} 수집 누락` : '';
+  const txt = m.status==='ok'? `자동 수집 ${when} 완료 · ${m.count||0}종목${miss}` : `자동 수집 ${when} ${m.status==='partial'?'일부 실패':'실패'} · ${m.message||''}`;
+  return `<div class="note"><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${c};margin-right:6px;vertical-align:middle"></i>${esc(txt)}</div>`;
+}
 
 /* =========================================================
    3차: 별명 수정 시트 (prompt 대체)
@@ -1388,7 +1545,7 @@ function commitImport(){
    ========================================================= */
 function backupObject(){
   const out={ app:'keyword-note', version:3, exportedAt:new Date().toISOString(), settings:DB.c.settings||null,
-    themeDict:(DB.c.dict||[]).map(x=>({id:x.id,industry:x.industry,theme:x.theme,aliases:x.aliases})), days:{}, companies:{}, quiz:DB.c.quiz||{} };
+    themeDict:(DB.c.dict||[]).map(x=>({id:x.id,...dictVal(x)})), days:{}, companies:{}, quiz:DB.c.quiz||{} };
   Object.entries(DB.c.days).forEach(([date,d])=>{ const o=dayDoc(d); if(d.stocks) o.stocks=Object.fromEntries(d.stocks.map(s=>[s.code,stockToFs(s)])); out.days[date]=o; });
   Object.entries(DB.c.companies).forEach(([code,c])=>out.companies[code]=companyToFs(c));
   return out;
@@ -1430,7 +1587,7 @@ function commitRestore(){
       companies:Object.entries(obj.companies||{}).map(([id,d])=>({id,data:d})), quiz:Object.entries(obj.quiz||{}).map(([id,d])=>({id,data:d})) };
     const keep=new Set();
     if(raw.settings){ ops.push({p:'settings/main', d:raw.settings}); keep.add('settings/main'); }
-    raw.dict.forEach(x=>{ const p=`themeDict/${x.id}`; keep.add(p); ops.push({p, d:{industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||''}}); });
+    raw.dict.forEach((x,i)=>{ if(!Number.isFinite(x.order)) x.order=i; const p=`themeDict/${x.id}`; keep.add(p); ops.push({p, d:dictVal(x)}); });
     raw.days.forEach(d=>{ keep.add(`days/${d.id}`); ops.push({p:`days/${d.id}`, d:dayDoc({...d.data, date:d.id})});
       d.stocks.forEach(s=>{ const p=`days/${d.id}/stocks/${s.id}`; keep.add(p); ops.push({p, d:s.data}); }); });
     raw.companies.forEach(c=>{ const p=`companies/${c.id}`; keep.add(p); ops.push({p, d:c.data}); });
@@ -1445,7 +1602,7 @@ function commitRestore(){
     DB.c=buildCache(raw);
   } else {
     if(obj.config){ const {minRate,minValue,leadCount,tone,channels}={...CONFIG_DEFAULT,...obj.config}; DB.c.settings={minRate,minValue,leadCount,tone,channels}; ops.push({p:'settings/main', d:DB.c.settings}); }
-    if(obj.themeDict&&obj.themeDict.length){ const d=obj.themeDict.map(x=>({industry:x.industry||'',theme:x.theme||'',aliases:x.aliases||''})); DB.c.dict=d; }
+    if(obj.themeDict&&obj.themeDict.length){ dataStore.setDict(obj.themeDict.map((x,i)=>({...dictVal(x),order:i}))); }
     Object.entries(obj.nicknames||{}).forEach(([code,v])=>{ const c=DB.c.companies[code]=DB.c.companies[code]||{code}; Object.assign(c,{nickname:v,nicknameEdited:true,updatedAt:new Date().toISOString()}); ops.push({p:`companies/${code}`, d:{code,nickname:v,nicknameEdited:true,updatedAt:c.updatedAt}, merge:true}); });
     Object.entries(obj.answers||{}).forEach(([k,v])=>{ const [date,code]=k.split(':'), s=findStock(date,code); if(s){ s.answer=v; ops.push({p:`days/${date}/stocks/${code}`, d:{answer:v}, merge:true}); } });
   }
@@ -1477,8 +1634,11 @@ function applyTheme(items, industry, theme, alias){
   if(!theme){ toast('테마를 입력하거나 골라 주세요'); return false; }
   if(!industry) industry=theme;
   const d=getDict().map(x=>({...x}));
-  let e=d.find(x=>x.theme===theme);
-  if(!e){ e={industry,theme,aliases:''}; d.push(e); }
+  let e=d.find(x=>x.theme===theme)||dictOwner(d,theme,null);   // 별칭을 적어도 원래 테마로 연결
+  if(!e){ e={industry,theme,aliases:'',desc:''}; d.push(e); d.forEach((x,i)=>x.order=i); }
+  theme=e.theme;
+  const own=alias?dictOwner(d,alias,e):null, aliasMsg=own?` · '${alias}'은(는) 이미 ${own.theme}에 있어 별칭은 그대로 뒀어요`:alias?` · '${alias}' 별칭 저장`:'';
+  if(own) alias='';
   if(alias){ const al=String(e.aliases||'').split(',').map(t=>t.trim()).filter(Boolean); if(!al.includes(alias)&&alias!==theme){ al.push(alias); e.aliases=al.join(', '); } }
   dataStore.setDict(d);
   const ops=[];
@@ -1488,7 +1648,7 @@ function applyTheme(items, industry, theme, alias){
     ops.push({p:`days/${date}/stocks/${s.code}`, d:{origIndustry:orig, industry:s.industry, theme, themeStatus:'ok'}, merge:true});
   });
   if(isCloud()) cloudWrite(ops);
-  toast(`${items.length}종목 → ${theme}${alias?` · '${alias}' 별칭 저장`:''}`);
+  toast(`${items.length}종목 → ${theme}${aliasMsg}`);
   return true;
 }
 
@@ -1554,7 +1714,7 @@ function themeFixSave(){
 
 bootFromSnapshot();
 loadConfig();
-fixDate();
+state.date=latestDate()||state.date; fixDate();
 renderHome();
 syncUI();
 updateFixCount();
