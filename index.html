@@ -560,6 +560,12 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 
 .cd.today{background:var(--paper)!important}
 .stopbtn{height:28px;padding:0 12px;margin-left:8px;border-radius:8px;background:var(--up);color:#fff;font-size:12px;font-weight:700;vertical-align:middle}
+
+.sheet-nav{position:sticky;bottom:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;margin-top:10px;height:0;overflow:visible;transform:translateY(-78px)}
+.sheet-nav button{pointer-events:auto;width:32px;height:32px;border-radius:50%;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);font-size:11px;color:var(--ink2)}
+.wsec[open]>summary{position:sticky;top:-1px;z-index:3;background:var(--bg);margin:-14px -16px 0;padding:12px 16px;border-radius:14px 14px 0 0;box-shadow:0 1px 0 var(--line)}
+.term-in{display:grid;grid-template-columns:1fr 1.6fr auto;gap:8px;margin-top:10px}
+@media (max-width:640px){.term-in{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -607,7 +613,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 10:30';
+var BUILD='2026-12-15 10:40';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -994,7 +1000,7 @@ function secUrlSave(v){ v=v.trim(); if(v&&!/^https?:\/\//.test(v)){ toast('https
 function indDesc(n){ const x=dataStore.secNotes()[secKey('ind',n)]; return x&&x.desc!=null? x.desc : (IND_DESC[n]||''); }
 function secNoteSet(type,name,patch){   // 메모·설명을 한 문서에 함께 저장
   const k=secKey(type,name), o={...(dataStore.secNotes()[k]||{}), type, name, ...patch, updatedAt:new Date(Date.now()+9*36e5).toISOString().replace('Z','+09:00')};
-  const keep=['memo','desc','url','memos','wiki','items','one','edits'].some(f=>{ const v=o[f]; return Array.isArray(v)? v.length : v!=null&&v!==''; });
+  const keep=['memo','desc','url','memos','wiki','items','one','edits','terms'].some(f=>{ const v=o[f]; return Array.isArray(v)? v.length : v!=null&&v!==''; });
   dataStore.setSecNote(k, keep? o : null);
 }
 function secDescSave(v){ const n=state.sec.ind; v=v.replace(/\s+/g,' ').trim(); secNoteSet('ind',n,{desc:v===(IND_DESC[n]||'')?null:v}); toast('저장했어요'); }
@@ -1180,6 +1186,127 @@ function coWiki(code,name){
     ${!w?'<div class="placeholder" style="margin-top:10px">앤트위키를 열어 페이지 전체를 복사한 뒤 붙여넣으면 항목별로 나눠 보여 줘요. 항목마다 ✎로 따로 붙여넣거나 고칠 수도 있어요. 토큰은 쓰지 않아요.</div>':''}
     ${btns}`;
 }
+/* ---- 기초 용어 사전 (글에 나오면 자동 표시 · 토큰 사용 없음) ---- */
+const GLOSS = {
+ 'ADC':'항체-약물 접합체. 암세포를 찾아가는 항체에 독한 항암제를 붙여, 암세포만 골라 공격하게 만든 약',
+ 'SC 제형':'피하주사. 정맥에 몇 시간 맞던 링거(IV)를 배·팔 피부 밑에 몇 분 만에 놓는 주사로 바꾼 형태',
+ '피하주사':'피부 바로 밑에 놓는 주사. 링거(정맥주사)보다 빠르고 병원에 덜 머물러도 됨',
+ 'IV':'정맥주사(링거). 혈관에 직접 약을 넣는 방식, 보통 30분~몇 시간 걸림',
+ '키트루다':'미국 MSD의 면역항암제(펨브롤리주맙). 세계에서 가장 많이 팔리는 항암제',
+ '면역항암제':'암을 직접 공격하지 않고, 우리 몸 면역세포가 암을 공격하도록 브레이크를 풀어 주는 약',
+ '항암제':'암세포를 죽이거나 자라지 못하게 하는 약',
+ '바이오시밀러':'특허가 끝난 바이오 의약품을 비슷하게 만든 복제약. 값이 싸서 원조 약 시장을 빼앗음',
+ '오리지널':'처음 개발된 원조 의약품',
+ '기술이전':'개발 중인 신약 후보의 권리를 큰 제약사에 넘기고 계약금·마일스톤·로열티를 받는 것 (L/O, 라이선스 아웃)',
+ '라이선스 아웃':'기술이전과 같은 말. 우리 기술의 사용권을 다른 회사에 파는 것',
+ '마일스톤':'임상 통과·허가 등 정해진 단계에 도달할 때마다 받는 돈',
+ '로열티':'약이 팔릴 때마다 매출의 일정 %를 받는 돈',
+ '계약금':'기술이전 계약 때 처음 바로 받는 돈 (반환 의무 없는 경우가 많음)',
+ '플랫폼':'한 번 만든 기술을 여러 약에 반복해서 붙여 쓸 수 있는 기반 기술',
+ '임상':'사람에게 약을 시험하는 단계. 1상(안전성)→2상(효과·용량)→3상(대규모 효과 입증) 순서',
+ '비임상':'사람 전에 동물·세포로 하는 시험 단계',
+ 'FDA':'미국 식품의약국. 미국에서 약을 팔려면 여기 허가가 필요',
+ 'CDMO':'의약품 위탁개발·생산. 남의 약을 대신 개발하고 만들어 주는 사업',
+ 'CMO':'의약품 위탁생산. 남의 약을 대신 만들어 주는 사업',
+ 'CRO':'임상시험 수탁기관. 제약사 대신 임상시험을 관리·대행',
+ '파이프라인':'회사가 개발 중인 신약 후보 목록',
+ '특허':'발명을 일정 기간 독점할 수 있는 권리. 만료되면 복제약이 나올 수 있음',
+ '히알루로니다제':'피부 밑 조직을 잠깐 느슨하게 해서 많은 양의 약이 잘 퍼지게 돕는 효소 (SC 제형의 핵심)',
+ '항체':'특정 목표(항원)에만 달라붙는 단백질. 표적 치료제의 기본 재료',
+ 'GLP-1':'식욕을 줄이고 혈당을 낮추는 호르몬을 흉내 낸 약. 위고비·마운자로 같은 비만약의 원리',
+ 'HBM':'고대역폭 메모리. D램을 여러 층 쌓아 AI 칩에 데이터를 아주 빨리 보내는 메모리',
+ 'D램':'전원이 켜져 있는 동안 데이터를 잠깐 저장하는 메모리 (PC·서버의 작업 공간)',
+ 'DRAM':'D램과 같음. 전원이 켜져 있는 동안 데이터를 잠깐 저장하는 메모리',
+ '낸드':'전원이 꺼져도 데이터가 남는 저장용 메모리 (SSD·USB)',
+ '파운드리':'반도체 설계는 안 하고 남이 설계한 칩을 대신 만들어 주는 사업 (TSMC 등)',
+ '팹리스':'공장 없이 반도체 설계만 하는 회사 (엔비디아·퀄컴 등)',
+ 'OSAT':'반도체 후공정(패키징·테스트)을 대신 해 주는 회사',
+ '후공정':'만들어진 칩을 자르고 포장(패키징)하고 시험하는 단계',
+ '전공정':'웨이퍼 위에 회로를 새기는 앞 단계 공정',
+ '웨이퍼':'반도체 칩을 만드는 얇고 둥근 실리콘 판',
+ '수율':'만든 제품 중 불량 없이 쓸 수 있는 제품의 비율',
+ 'CAPEX':'설비투자. 공장·장비를 사는 데 쓰는 돈',
+ '양극재':'배터리 + 쪽 재료. 배터리 용량·가격을 가장 크게 좌우',
+ '음극재':'배터리 − 쪽 재료 (주로 흑연)',
+ '전해질':'배터리 안에서 리튬 이온이 오가는 통로가 되는 물질',
+ '분리막':'배터리 양극과 음극이 닿지 않게 막는 얇은 막',
+ 'ESS':'에너지 저장장치. 전기를 모아 뒀다가 필요할 때 쓰는 대형 배터리',
+ '변압기':'전압을 높이거나 낮추는 전력 설비. 발전소·데이터센터·송전망에 필수',
+ '수주':'주문(일감)을 따내는 것. 조선·방산·건설은 수주가 미래 매출',
+ '수주잔고':'따 놓고 아직 매출로 잡지 않은 일감의 총액',
+ '영업이익':'본업으로 번 이익 (매출 − 원가 − 판매·관리비)',
+ '영업적자':'본업에서 손해를 본 상태',
+ '흑자전환':'적자였다가 이익으로 돌아서는 것',
+ '컨센서스':'증권사들이 예상한 실적의 평균치',
+ '어닝 서프라이즈':'실적이 예상(컨센서스)보다 훨씬 좋게 나온 것',
+ 'PER':'주가수익비율. 주가가 1년 순이익의 몇 배인지 (낮을수록 이익 대비 싸다는 뜻)',
+ 'PBR':'주가순자산비율. 주가가 회사 순자산의 몇 배인지',
+ 'ROE':'자기자본이익률. 내 돈(자본)으로 1년에 몇 % 벌었는지',
+ '시가총액':'주가 × 주식 수. 회사 전체를 시장 가격으로 사려면 드는 돈',
+ '유상증자':'새 주식을 팔아 돈을 모으는 것. 주식 수가 늘어 기존 주주 지분이 희석됨',
+ '무상증자':'돈을 받지 않고 주식을 더 나눠 주는 것',
+ 'CB':'전환사채. 나중에 주식으로 바꿀 수 있는 채권. 주식으로 바뀌면 주식 수가 늘어남(희석)',
+ '전환사채':'나중에 주식으로 바꿀 수 있는 채권. 주식으로 바뀌면 주식 수가 늘어남(희석)',
+ 'BW':'신주인수권부사채. 새 주식을 살 권리가 붙은 채권',
+ '오버행':'언제든 시장에 쏟아질 수 있는 대기 물량 (주가 부담)',
+ '보호예수':'상장 후 일정 기간 대주주 등이 주식을 못 팔게 묶어 두는 것',
+ '공매도':'주식을 빌려 먼저 팔고 나중에 사서 갚는 것. 주가가 내려야 이익',
+ '희석':'주식 수가 늘어 기존 주주의 지분 가치가 줄어드는 것',
+ '자본잠식':'쌓인 손실로 자본금까지 까먹은 상태. 심하면 상장폐지 사유',
+ '상장폐지':'거래소에서 주식이 빠져 더 이상 사고팔 수 없게 되는 것',
+ '의견거절':'감사인이 재무제표를 믿을 수 없다고 의견 표명을 거부한 것 (상장폐지 사유)',
+ '자사주':'회사가 사들여 가지고 있는 자기 회사 주식',
+ '최대주주':'회사 주식을 가장 많이 가진 주주',
+ '배당':'회사가 번 돈의 일부를 주주에게 나눠 주는 것',
+ 'RS':'상대강도. 다른 종목들보다 주가가 얼마나 강했는지 (높을수록 강함)',
+ '정배열':'단기 이동평균선이 장기선 위에 차례로 놓인 상태. 상승 추세로 봄',
+ 'STO':'토큰증권. 부동산·미술품 등 자산을 블록체인 토큰으로 쪼개 파는 증권',
+ '스테이블코인':'달러 등 법정화폐에 1:1로 가치를 묶어 둔 코인',
+ 'UAM':'도심항공교통. 도심에서 타는 전기 수직이착륙 비행체',
+ 'SMR':'소형모듈원전. 작게 만들어 공장에서 찍어 내는 원자로',
+ 'LNG':'액화천연가스. 천연가스를 영하 162도로 얼려 배로 나르는 연료',
+ 'K방산':'한국 방위산업. K9 자주포·K2 전차·천무 등 수출 무기',
+ '휴머노이드':'사람 모양 로봇',
+ '감속기':'모터 회전을 느리게 하면서 힘을 키우는 부품. 로봇 관절 핵심',
+ 'OLED':'스스로 빛을 내는 디스플레이. 얇고 색이 선명',
+ '데이터센터':'서버 수천~수만 대를 모아 운영하는 시설. AI 연산·클라우드의 기반',
+};
+function glossFind(text){
+  if(!text) return [];
+  const T=String(text), up=T.toUpperCase();
+  return Object.keys(GLOSS).filter(k=>/[A-Za-z]/.test(k)? new RegExp('(^|[^A-Za-z])'+k.replace(/[.*+?^${}()|[\]\\-]/g,'\\$&')+'([^A-Za-z]|$)','i').test(T) : T.includes(k)).slice(0,30);
+}
+/* 기업 카드: 내 용어 · 내 메모 (계속 쌓임) */
+function coTermsBlock(code,name,text){
+  const n=dataStore.secNotes()[secKey('co',code)]||{}, mine=n.terms||[], a=`'${code}','${jsq(name)}'`;
+  const auto=glossFind(text).filter(k=>!mine.some(t=>t.t.toLowerCase()===k.toLowerCase()));
+  const memos=n.memos||[];
+  return `<div class="sec-label">📖 기초 용어</div>
+    ${auto.length?`<div class="terms" style="border:0;padding-top:0">${auto.map(k=>`<p><b>${esc(k)}</b> · ${esc(GLOSS[k])}</p>`).join('')}</div><div class="ds" style="font-size:11px;color:var(--ink3);margin-top:4px">글에 나온 용어를 기본 사전에서 자동으로 보여 줘요</div>`:''}
+    ${mine.length?`<div class="terms" style="border:0;padding-top:6px">${mine.map((t,i)=>`<p><b>${esc(t.t)}</b> · ${esc(t.m)} <span class="mdel" role="button" onclick="coTermDel(this,${a},${i})">✕</span></p>`).join('')}</div>`:''}
+    <div class="term-in"><input class="inp" id="termT" placeholder="용어 (예: 키트루다)"><input class="inp" id="termM" placeholder="뜻을 내 말로" onkeydown="if(event.key==='Enter'&&!event.isComposing)coTermAdd(${a})"><button class="smallbtn" onclick="coTermAdd(${a})">추가</button></div>
+    <div class="sec-label">📝 공부 메모</div>
+    ${memos.map(m=>`<div class="mm"><div><div class="dt num">${esc(fmtT(m.t))}</div><div class="tx">${esc(m.text)}</div></div><div class="ops"><span class="mdel" role="button" onclick="coMemoDel(this,${a},'${m.id}')">✕</span></div></div>`).join('')}
+    <div class="memo-in"><textarea class="memo-ta" id="coMemoIn" rows="2" style="field-sizing:content" placeholder="이 회사에 대해 공부한 내용을 남겨 보세요"></textarea><div class="row"><button class="smallbtn" onclick="coMemoAdd(${a})">남기기</button></div></div>`;
+}
+function coReopen(code,name,msg){ toast(msg); const sh=document.getElementById('sheet'), y=sh.scrollTop; openCompany(code,name); sh.scrollTop=y; }
+function coTermAdd(code,name){
+  const t=document.getElementById('termT').value.trim(), m=document.getElementById('termM').value.trim(); if(!t||!m){ toast('용어와 뜻을 모두 적어 주세요'); return; }
+  const n=dataStore.secNotes()[secKey('co',code)]||{}; secNoteSet('co',code,{terms:[...(n.terms||[]),{t,m}]}); coReopen(code,name,'용어를 저장했어요');
+}
+function coTermDel(el,code,name,i){
+  if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='삭제?'; el.classList.add('arm'); return; }
+  const n=dataStore.secNotes()[secKey('co',code)]||{}; secNoteSet('co',code,{terms:(n.terms||[]).filter((_,j)=>j!==i)}); coReopen(code,name,'지웠어요');
+}
+function coMemoAdd(code,name){
+  const text=document.getElementById('coMemoIn').value.trim(); if(!text){ toast('메모를 적어 주세요'); return; }
+  const n=dataStore.secNotes()[secKey('co',code)]||{}; secNoteSet('co',code,{memos:[...(n.memos||[]),{id:Date.now().toString(36),t:nowKst(),text,star:false}]}); coReopen(code,name,'남겼어요');
+}
+function coMemoDel(el,code,name,id){
+  if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='삭제?'; el.classList.add('arm'); return; }
+  const n=dataStore.secNotes()[secKey('co',code)]||{}; secNoteSet('co',code,{memos:(n.memos||[]).filter(m=>m.id!==id)}); coReopen(code,name,'지웠어요');
+}
+
 function coEdit(code,name,key,label){
   const {T,E}=coData(code);
   openSheet(`<div class="ph"><h2>${esc(label)}</h2><div class="bs">${esc(name)} · 이 항목만 붙여넣기·수정</div></div>
@@ -1380,7 +1507,7 @@ function secEditDict(){ Object.assign(state.dict,{ind:state.sec.ind,q:'',box:tru
 /* =========================================================
    시트 (회사 팝업 / 날짜 상세)
    ========================================================= */
-function openSheet(html){ const s=document.getElementById('sheet'); s.innerHTML='<div class="grab"></div><button class="x" onclick="closeSheet()">✕</button>'+html; s.scrollTop=0; s.classList.add('on'); document.getElementById('dim').classList.add('on'); history.pushState({sheet:1},''); }
+function openSheet(html){ const s=document.getElementById('sheet'), was=s.classList.contains('on'); s.innerHTML='<div class="grab"></div><button class="x" onclick="closeSheet()">✕</button>'+html+'<div class="sheet-nav"><button onclick="this.closest(\'#sheet\').scrollTo({top:0,behavior:\'smooth\'})" aria-label="맨 위로">▲</button><button onclick="const s=this.closest(\'#sheet\');s.scrollTo({top:s.scrollHeight,behavior:\'smooth\'})" aria-label="맨 아래로">▼</button></div>'; s.scrollTop=0; s.classList.add('on'); document.getElementById('dim').classList.add('on'); if(!was) history.pushState({sheet:1},''); }
 function closeSheet(fromPop){ document.getElementById('sheet').classList.remove('on'); document.getElementById('dim').classList.remove('on'); if(!fromPop && history.state&&history.state.sheet) history.back(); }
 window.addEventListener('popstate',()=>{ if(document.getElementById('sheet').classList.contains('on')) closeSheet(true); });
 document.getElementById('dim').onclick=()=>closeSheet();
@@ -1392,7 +1519,8 @@ function openCompany(code,nm){
   const head = `<div class="ph"><h2>${esc(name)}<small class="num">${code}</small>${c&&c.sample?'<span class="sample">예시</span>':''} ${heart(code,name)}</h2>
     ${nick?`<div class="nk">🏷 ${esc(nick)}</div>`:''}${c?`<div class="bs">${esc(c.basis)}</div>`:''}
     ${q?`<div class="sumline num" style="margin-top:8px"><span>${q[0].toLocaleString('ko-KR')}원 ${sgn(q[1])}</span><span>시총 <b>${jo(q[2])}</b></span><span style="color:var(--ink3)">${qLabel()}</span></div>`:''}</div>`;
-  const wiki = `<div class="sec-label">앤트위키로 공부하기</div>${coWiki(code,name)}`;
+  const wk = wikiOf('co',code), ed=(dataStore.secNotes()[secKey('co',code)]||{}).edits||{};
+  const wiki = `<div class="sec-label">앤트위키로 공부하기</div>${coWiki(code,name)}${coTermsBlock(code,name,[wk?wk.text:'',...Object.values(ed),c?JSON.stringify(c.cards||{}):''].join('\n'))}`;
   // 편집 결과가 비어 있는 항목도 계속 보이게 (edits 객체가 빈 경우 keep 판정)
   if(!c){
     const r=(s.reason||[]).filter(x=>x&&x!=='-');
