@@ -660,6 +660,10 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .rs-tbl th:last-child,.rs-tbl td:last-child{border-right:0}
 .rs-tbl th{border-bottom:1.5px solid color-mix(in srgb,var(--ink) 28%,transparent)}
 .rs-tbl td.rs-mg{border-right:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+
+.rs-alert{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;background:var(--warn-bg);color:var(--ink);border-radius:12px;padding:10px 14px;margin-top:14px}
+.rs-alert small{color:var(--ink3)}.rs-alert small.late{color:var(--up);font-weight:700}
+.rs-trash{font-size:13px;color:var(--ink3);margin-top:24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 </style>
 </head>
 <body>
@@ -709,7 +713,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 12:46';
+var BUILD='2026-12-15 12:51';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -895,7 +899,8 @@ const latestDate = () => dataStore.dayKeys().filter(k=>!dataStore.day(k).manual)
    홈
    ========================================================= */
 function savedCount(date){ return dataStore.stocks(date).filter(s=>dataStore.answer(date,s.code).saved).length; }
-function renderHome(){
+function renderHome(){ renderHomeCore(); rsHomeAlert(); }
+function renderHomeCore(){
   const date = (dataStore.day(state.date)&&!dataStore.day(state.date).manual)? state.date : latestDate(), A = analyze(date), total = A.stocks.length, sv = savedCount(date);
   const cy=+date.slice(0,4), cm=+date.slice(5,7)-1;
   const groups = [...A.lead, ...A.strong];
@@ -1416,7 +1421,7 @@ async function rsLoad(force){
   try{ const L=await FB.readCol('research'); DB.c.research={}; L.forEach(x=>DB.c.research[x.id]=x.data); }
   catch(e){ console.warn('research load',e); DB.c.research=DB.c.research||{}; }
   DB._rsLoading=false;
-  if(state.view==='research') renderResearch(); else if(state.view==='sector') renderSector();
+  if(state.view==='research') renderResearch(); else if(state.view==='sector') renderSector(); else if(state.view==='home') rsHomeAlert();
 }
 function rsPut(id,patch,del){
   if(!isCloud()){ toast('로그인해야 저장돼요'); return; }
@@ -1429,12 +1434,19 @@ function rsCapNow(r){
   const d=getDict(), codes=d.filter(x=>x.industry===r.ind&&x.theme).flatMap(x=>{ const ts=tstkOf(x.theme); return ts&&ts.stocks? ts.stocks.map(s=>s.code):[]; });
   const st=statOf(codes); return st.qn? st.cap : null;
 }
+function rsIndCodes(r){
+  if(!r.ind) return [];
+  return [...new Set(getDict().filter(x=>x.industry===r.ind&&x.theme).flatMap(x=>{ const ts=tstkOf(x.theme); return ts&&ts.stocks? ts.stocks.map(s=>s.code):[]; }))];
+}
+function rsSecChg(r){ const now=rsCapNow(r); return r.capAt&&now? (now/r.capAt-1)*100 : null; }
 function rsPickRows(r){
-  return (r.picks||[]).map((p,i)=>{ const q=p.code&&quote(p.code), now=q?q[2]:null; return {...p, i, now, chg: now&&p.capAt? (now/p.capAt-1)*100 : null}; });
+  const sc=rsSecChg(r), C=rsIndCodes(r).map(c=>[c,quote(c)]).filter(x=>x[1]).sort((a,b)=>b[1][2]-a[1][2]), rank=new Map(C.map((x,k)=>[x[0],k+1]));
+  return (r.picks||[]).map((p,i)=>{ const q=p.code&&quote(p.code), now=q?q[2]:null, chg=now&&p.capAt? (now/p.capAt-1)*100 : null;
+    return {...p, i, now, chg, ex: chg!=null&&sc!=null? chg-sc : null, rank: rank.get(p.code)||null, rankN: C.length}; });
 }
 function rsScore(r){
-  const P=rsPickRows(r).filter(p=>p.chg!=null), top=P.filter(p=>p.star), use=top.length?top:P;
-  return use.length? {v:use.reduce((a,p)=>a+p.chg,0)/use.length, n:use.length, top:!!top.length} : null;
+  const P=rsPickRows(r).filter(p=>p.chg!=null), top=P.filter(p=>p.star), use=top.length?top:P, sc=rsSecChg(r);
+  return use.length? {v:use.reduce((a,p)=>a+p.chg,0)/use.length, n:use.length, top:!!top.length, ex: sc!=null? use.reduce((a,p)=>a+p.chg,0)/use.length-sc : null} : null;
 }
 function rsGo(id,fromPop){ state.rs.id=id; if(!fromPop) history.pushState({view:'research',rs:id},''); renderResearch(); window.scrollTo({top:0,behavior:'instant'}); }
 
@@ -1531,8 +1543,8 @@ function renderRsDoc(el,id){
   el.innerHTML=`<div class="crumb"><button class="lnk" onclick="rsGo(null)">‹ 섹터 리서치</button>${r.ind?`<button class="lnk" onclick="rsToMap('${jsq(r.ind)}')">섹터맵에서 보기</button>`:''}<button class="lnk" onclick="rsMeta(${a})">정보 수정</button></div>
     <div class="aw-h1">${r.emoji?esc(r.emoji)+' ':''}${esc(r.title||'(제목 없음)')} <span class="rs-st ${st[1]}" style="vertical-align:middle;font-size:12px">${st[0]}</span></div>
     <div class="aw-sub">${r.summary?esc(r.summary):'<span style="color:var(--ink3)">정보 수정에서 한 줄 정리를 적어 보세요</span>'}</div>
-    ${awStats([['시가총액', capTxt, capD], ['작성일', esc(r.date||'-'), r.recheck?`재점검 ${esc(r.recheck)}`:''], ['탑픽 성적', sc?sgn1(sc.v):'-', sc?`${sc.top?'★ 탑픽':'분석 종목'} ${sc.n}개 평균`:''], ['체크포인트', `${ck.filter(c=>c.done).length} / ${ck.length}`, '확인 완료']])}
-    ${B.map((b,i)=>`<div class="aw-h2" data-b="${i}"><span class="no">${i+1}.</span><span class="rs-ht">${esc(b.h||'')}</span><span class="act"><button class="aw-btn" onclick="rsInlineEdit(${a},${i})">✎ 수정</button></span></div><div class="rs-body" data-b="${i}" data-h="${esc(b.h||'')}">${mdToHtml(b.md)}</div>`).join('')}
+    ${awStats([['시가총액', capTxt, capD], ['작성일', esc(r.date||'-'), r.recheck?`재점검 ${esc(r.recheck)}`:''], ['탑픽 성적', sc?sgn1(sc.v):'-', sc?`${sc.top?'★ 탑픽':'분석 종목'} ${sc.n}개 평균${sc.ex!=null?` · 섹터 대비 <b style="color:${sc.ex>=0?'var(--up)':'var(--down)'}">${sc.ex>=0?'+':''}${sc.ex.toFixed(1)}%p</b>`:''}`:''], ['체크포인트', `${ck.filter(c=>c.done).length} / ${ck.length}`, '확인 완료']])}
+    ${B.map((b,i)=>`<div class="aw-h2" data-b="${i}"><span class="no">${i+1}.</span><span class="rs-ht">${esc(b.h||'')}</span><span class="act">${b.prev?`<button class="aw-btn" title="${esc(fmtT(b.prev.at))} 저장 전 내용" onclick="rsUndo(${a},${i})">↶ 이전으로</button>`:''}<button class="aw-btn" onclick="rsInlineEdit(${a},${i})">✎ 수정</button></span></div><div class="rs-body" data-b="${i}" data-h="${esc(b.h||'')}">${mdToHtml(b.md)}</div>`).join('')}
     <div style="margin-top:14px"><button class="smallbtn" onclick="rsAddBlock(${a})">+ 소제목 추가</button></div>
     <div class="aw-h2 rs-fold" onclick="state.rs.pfold=!state.rs.pfold;renderResearch()"><span class="no">${B.length+1}.</span><span class="rs-ht">탑픽 성적표</span><span class="tri">${state.rs.pfold?'▶':'▼'}</span><span class="act"><span class="ds">${state.rs.pfold?`${(r.picks||[]).length}종목 · 눌러서 펼치기`:'작성일 시총 대비 오늘 시총 · ★ = 내 탑픽'}</span></span></div>
     ${state.rs.pfold?'':rsPickTable(r,id)}
@@ -1542,6 +1554,7 @@ function renderRsDoc(el,id){
     <div class="aw-h2"><span class="no">${B.length+3}.</span>업데이트 기록</div>
     ${(r.log||[]).map(m=>`<div class="mm"><div><div class="dt num">${esc(fmtT(m.t))}</div><div class="tx">${mdToHtml(m.text)}</div></div><div class="ops"><span class="mdel" role="button" onclick="rsLogDel(this,${a},'${m.id}')">✕</span></div></div>`).join('')}
     <div class="memo-in">${mdArea('rsLogIn','',3)}<div class="row"><button class="smallbtn" onclick="rsLogAdd(${a})">남기기</button></div></div>
+    ${(r.trash||[]).length?`<div class="rs-trash">🗑 지운 칸 ${r.trash.length}개 · ${r.trash.map((t,k)=>`<button class="lnk" onclick="rsRestoreBlock(${a},${k})">${esc(t.h||'(제목 없음)')} 되살리기</button>`).join(' ')}</div>`:''}
     <div style="height:30px"></div>`;
   imgHydrate(el); rsColInit(el,id); rsNaverLinks(el,r); rsToc(el,r);
   el.querySelectorAll('.rs-body').forEach(b=>{
@@ -1675,7 +1688,7 @@ function htmlToMd(root){
 function rsInlineSave(){
   if(!_rsEd) return; const {id,i}=_rsEd, body=document.querySelector('.rs-editing'), h=document.querySelector(`.aw-h2[data-b="${i}"] .rs-ht`);
   const md=htmlToMd(body), hd=(h?h.textContent:'').trim(), r=rsGet(id), B=[...(r.blocks||[])];
-  B[i]={...(B[i]||{}),h:hd,md}; _rsEd=null; rsPut(id,{blocks:B}); toast('저장했어요'); renderResearch();
+  const old=B[i]||{}; B[i]= (old.h===hd&&old.md===md)? old : {h:hd,md,prev:(old.h||old.md)?{h:old.h||'',md:old.md||'',at:nowKst()}:old.prev}; _rsEd=null; rsPut(id,{blocks:B}); toast('저장했어요'); renderResearch();
 }
 function rsInlineCancel(){
   if(!_rsEd) return; const {id,i}=_rsEd, r=rsGet(id), b=(r.blocks||[])[i]; _rsEd=null;
@@ -1684,7 +1697,7 @@ function rsInlineCancel(){
 }
 function rsInlineDel(el){
   if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='정말 삭제? 한 번 더'; el.classList.add('arm'); return; }
-  const {id,i}=_rsEd, r=rsGet(id); _rsEd=null; rsPut(id,{blocks:(r.blocks||[]).filter((_,j)=>j!==i)}); toast('지웠어요'); renderResearch();
+  const {id,i}=_rsEd, r=rsGet(id), b=(r.blocks||[])[i]; _rsEd=null; rsPut(id,{blocks:(r.blocks||[]).filter((_,j)=>j!==i), trash:b&&(b.h||b.md)?[{h:b.h,md:b.md,pos:i,at:nowKst()},...(r.trash||[])].slice(0,5):(r.trash||[])}); toast('지웠어요 · 맨 아래 \'지운 칸\'에서 되살릴 수 있어요'); renderResearch();
 }
 function rsAddBlock(id){
   if(_rsEd){ toast('먼저 편집 중인 칸을 저장하거나 취소해 주세요'); return; }
@@ -1709,19 +1722,43 @@ function rsTocSpy(){
   nav.querySelectorAll('a[data-i]').forEach(a=>a.classList.toggle('on',+a.dataset.i===cur));
 }
 window.addEventListener('scroll',()=>{ if(document.getElementById('rsToc')) rsTocSpy(); },{passive:true});
+async function rsImgRestore(images){
+  const E=Object.entries(images); let n=0;
+  for(let i=0;i<E.length;i+=15){ try{ await FB.write(E.slice(i,i+15).map(([id,d])=>({p:`images/${id}`, d}))); n+=Math.min(15,E.length-i); }catch(e){ console.warn('img restore',e); } }
+  toast(`그림 ${n}장을 되살렸어요`);
+}
+/* ---- 홈: 재점검 알림 ---- */
+function rsHomeAlert(){
+  const home=document.getElementById('v-home'); if(!home) return; home.querySelector('.rs-alert')?.remove();
+  if(!isCloud()) return; if(!DB.c.research){ rsLoad(); return; }
+  const soon=new Date(Date.parse(CONFIG.today)+7*864e5).toISOString().slice(0,10);
+  const R=rsAll().filter(r=>r.recheck&&r.recheck<=soon).sort((a,b)=>a.recheck.localeCompare(b.recheck)); if(!R.length) return;
+  home.insertAdjacentHTML('afterbegin',`<div class="rs-alert">📑 <b>섹터리서치 재점검</b>${R.map(r=>`<button class="lnk" onclick="go('research');rsGo('${r.id}')">${r.emoji?esc(r.emoji)+' ':''}${esc(r.title)} <small class="num ${r.recheck<=CONFIG.today?'late':''}">${r.recheck<=CONFIG.today?'지남 · ':''}${esc(r.recheck.slice(5).replace('-','/'))}</small></button>`).join('')}</div>`);
+}
+/* ---- 칸 편집 되돌리기 · 지운 칸 되살리기 ---- */
+function rsUndo(id,i){
+  const r=rsGet(id), B=[...(r.blocks||[])], b=B[i]; if(!b||!b.prev) return;
+  B[i]={h:b.prev.h, md:b.prev.md, prev:{h:b.h, md:b.md, at:nowKst()}}; rsPut(id,{blocks:B}); toast('이전 내용으로 되돌렸어요 · 다시 누르면 방금 내용으로'); renderResearch();
+}
+function rsRestoreBlock(id,k){
+  const r=rsGet(id), T=[...(r.trash||[])], b=T.splice(k,1)[0]; if(!b) return;
+  const B=[...(r.blocks||[])]; B.splice(Math.min(b.pos??B.length,B.length),0,{h:b.h,md:b.md}); rsPut(id,{blocks:B,trash:T}); toast('되살렸어요'); renderResearch();
+}
 function rsToMap(ind){ const i=dictInds(getDict()).indexOf(ind); go('sector'); if(i>=0) secOpenInd(i); }
 function rsPickTable(r,id){
   const k=state.rs.psort||'', dir=state.rs.pdir||1, P=rsPickRows(r), a=`'${id}'`;
-  const V={star:p=>p.star?1:0, name:p=>p.name, cat:p=>p.cat||'', cap:p=>p.capAt??-1e15, now:p=>p.now??-1e15, chg:p=>p.chg??-1e15, rs:p=>p.rs??-1}[k];
+  const V={star:p=>p.star?1:0, name:p=>p.name, cat:p=>p.cat||'', cap:p=>p.capAt??-1e15, now:p=>p.now??-1e15, chg:p=>p.chg??-1e15, ex:p=>p.ex??-1e15, rank:p=>p.rank?-p.rank:-1e15, rs:p=>p.rs??-1}[k];
   if(V) P.sort((x,y)=>{ const u=V(x), v=V(y); return (typeof u==='string'? u.localeCompare(v,'ko') : v-u)*dir; });
   const th=(key,label,cls='')=>`<th class="${cls} srt" onclick="rsPSort('${key}')">${label}${k===key?(dir===1?' ↓':' ↑'):''}</th>`;
-  return `${P.length?`<table class="aw-tbl"><thead><tr>${th('star','★','n')}${th('name','종목','l')}${th('cat','구분','l hm')}${th('cap','작성일 시총','hm')}${th('now','오늘 시총')}${th('chg','변화')}${th('rs','RS','hm')}<th></th></tr></thead><tbody>
+  return `${P.length?`<table class="aw-tbl"><thead><tr>${th('star','★','n')}${th('name','종목','l')}${th('cat','구분','l hm')}${th('cap','작성일 시총','hm')}${th('now','오늘 시총')}${th('chg','변화')}${th('ex','섹터 대비')}${th('rank','섹터 내 시총 순위','hm')}${th('rs','RS','hm')}<th></th></tr></thead><tbody>
     ${P.map(p=>`<tr class="rw" onclick="${p.code?`openCompany('${p.code}','${jsq(p.name)}')`:`toast('종목코드를 못 찾았어요')`}">
       <td class="n"><span role="button" class="rs-star ${p.star?'on':''}" onclick="event.stopPropagation();rsStar(${a},${p.i})">${p.star?'★':'☆'}</span></td>
       <td class="l"><div class="nm">${esc(p.name)}${p.code?` <a class="rs-nv" style="font-size:11px;font-weight:500" href="${naver(p.code)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">N증권</a>`:''}</div>${p.note?`<div class="ds">${esc(p.note)}</div>`:''}</td>
       <td class="l hm ds">${esc(p.cat||'')}</td>
       <td class="num hm">${p.capAt?jo(p.capAt):'-'}</td><td class="num">${p.now?jo(p.now):'-'}</td>
-      <td class="num" style="white-space:nowrap">${p.chg!=null?sgn1(p.chg):'<span class="ds">-</span>'}</td><td class="num hm">${p.rs??''}</td>
+      <td class="num" style="white-space:nowrap">${p.chg!=null?sgn1(p.chg):'<span class="ds">-</span>'}</td>
+      <td class="num" style="white-space:nowrap">${p.ex!=null?`<b style="color:${p.ex>=0?'var(--up)':'var(--down)'}">${p.ex>=0?'+':''}${p.ex.toFixed(1)}%p</b>`:'<span class="ds" title="정보 수정에서 작성일 시총을 넣으면 나와요">-</span>'}</td>
+      <td class="num hm">${p.rank?`${p.rank}<span class="ds"> / ${p.rankN}</span>`:'<span class="ds">-</span>'}</td><td class="num hm">${p.rs??''}</td>
       <td style="width:1%"><span class="mdel" role="button" onclick="event.stopPropagation();rsPickDel(this,${a},${p.i})">✕</span></td></tr>`).join('')}
     </tbody></table>`:'<div class="placeholder" style="margin-top:12px">아직 종목이 없어요</div>'}
     <div class="term-in"><input class="inp" id="rsPkN" placeholder="종목명 (예: 삼성SDI)" list="rsStockList"><input class="inp" id="rsPkC" placeholder="구분 (예: 셀 · 양극재)"><button class="smallbtn" onclick="rsPickAdd(${a})">종목 추가</button></div>
@@ -2944,20 +2981,25 @@ function commitImport(){
    ========================================================= */
 function backupObject(){
   const out={ app:'keyword-note', version:3, exportedAt:new Date().toISOString(), settings:DB.c.settings||null,
-    themeDict:(DB.c.dict||[]).map(x=>({id:x.id,...dictVal(x)})), days:{}, companies:{}, quiz:DB.c.quiz||{}, sectorNotes:DB.c.notes||{} };
+    themeDict:(DB.c.dict||[]).map(x=>({id:x.id,...dictVal(x)})), days:{}, companies:{}, quiz:DB.c.quiz||{}, sectorNotes:DB.c.notes||{}, research:DB.c.research||{}, images:DB._imgBackup||{} };
   Object.entries(DB.c.days).forEach(([date,d])=>{ const o=dayDoc(d); if(d.stocks) o.stocks=Object.fromEntries(d.stocks.map(s=>[s.code,stockToFs(s)])); out.days[date]=o; });
   Object.entries(DB.c.companies).forEach(([code,c])=>out.companies[code]=companyToFs(c));
   return out;
 }
-function exportJson(){
+async function exportJson(){
   let out;
-  if(isCloud()) out=backupObject();
+  if(isCloud()){
+    toast('백업 준비 중… (리서치 그림 포함)');
+    try{ await rsLoad(true); DB._imgBackup=Object.fromEntries((await FB.readCol('images')).map(x=>[x.id,x.data])); }
+    catch(e){ toast('리서치·그림을 못 불러와서 그것만 빼고 백업해요'); DB._imgBackup={}; }
+    out=backupObject(); DB._imgBackup=null;
+  }
   else { out={config:CONFIG, themeDict:getDict(), answers:{}, nicknames:{}};
     try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.startsWith('ans:')) out.answers[k.slice(4)]=JSON.parse(localStorage.getItem(k)); if(k.startsWith('nick:')) out.nicknames[k.slice(5)]=JSON.parse(localStorage.getItem(k)); } }catch(e){} }
   const t=new Date(), stamp=`${t.getFullYear()}${pad2(t.getMonth()+1)}${pad2(t.getDate())}`;
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'})); a.download=`keyword-note-backup-${stamp}.json`; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  toast(isCloud()?'클라우드 전체를 백업했어요':'백업 파일을 저장했어요');
+  toast(isCloud()?`클라우드 전체를 백업했어요 (리서치 ${Object.keys(out.research||{}).length}편 · 그림 ${Object.keys(out.images||{}).length}장 포함)`:'백업 파일을 저장했어요');
 }
 async function previewRestore(file){
   let obj; try{ obj=JSON.parse(await file.text()); }catch(e){ throw new Error('JSON 파일을 읽지 못했어요'); }
@@ -3002,6 +3044,8 @@ function commitRestore(){
     if(DB.c.settings) dels.push('settings/main');
     dels.filter(p=>!keep.has(p)).forEach(p=>ops.unshift({p, del:true}));
     DB.c=buildCache(raw);
+    if(obj.research){ DB.c.research={...obj.research}; Object.entries(obj.research).forEach(([id,d])=>ops.push({p:`research/${id}`, d})); }   // 리서치는 덮어쓰기만(지우지 않음)
+    if(obj.images&&Object.keys(obj.images).length) rsImgRestore(obj.images);
   } else {
     if(obj.config){ const {minRate,minValue,leadCount,tone,channels}={...CONFIG_DEFAULT,...obj.config}; DB.c.settings={minRate,minValue,leadCount,tone,channels}; ops.push({p:'settings/main', d:DB.c.settings}); }
     if(obj.themeDict&&obj.themeDict.length){ dataStore.setDict(obj.themeDict.map((x,i)=>({...dictVal(x),order:i}))); }
