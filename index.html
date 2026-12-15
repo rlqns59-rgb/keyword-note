@@ -667,6 +667,9 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 
 .co-search{flex:1;display:flex;justify-content:flex-end;min-width:160px}
 .co-search .inp{max-width:240px;width:100%;padding:8px 12px;font-size:14px;border-radius:999px}
+
+.rs-toc a.sub{padding-left:22px;font-size:12px;border-left-color:transparent}
+.rs-h4{scroll-margin-top:80px}
 </style>
 </head>
 <body>
@@ -717,7 +720,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 13:02';
+var BUILD='2026-12-15 13:11';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1729,7 +1732,7 @@ function rsToc(el,r){
   const H=[...el.querySelectorAll('.aw-h2')]; if(H.length<3) return;
   H.forEach((h,i)=>h.id='rsh'+i);
   const nav=document.createElement('nav'); nav.id='rsToc'; nav.className='rs-toc';
-  nav.innerHTML=`<div class="tt">${r.emoji?esc(r.emoji)+' ':''}${esc(r.title||'')}</div>`+H.map((h,i)=>`<a href="#rsh${i}" data-i="${i}" onclick="event.preventDefault();document.getElementById('rsh${i}').scrollIntoView({behavior:'smooth',block:'start'})">${esc(h.querySelector('.no')?.textContent||'')} ${esc((h.querySelector('.rs-ht')||h.childNodes[1]||{}).textContent||'')}</a>`).join('')+`<a href="#" class="rs-up" onclick="event.preventDefault();rsTop()">▲ 맨 위로</a>`;
+  nav.innerHTML=`<div class="tt">${r.emoji?esc(r.emoji)+' ':''}${esc(r.title||'')}</div>`+H.map((h,i)=>`<a href="#rsh${i}" data-i="${i}" onclick="event.preventDefault();rsJump('rsh${i}')">${esc(h.querySelector('.no')?.textContent||'')} ${esc((h.querySelector('.rs-ht')||h.childNodes[1]||{}).textContent||'')}</a>${rsTocSubs(el,h,i)}`).join('')+`<a href="#" class="rs-up" onclick="event.preventDefault();rsTop()">▲ 맨 위로</a>`;
   document.body.appendChild(nav); rsTocSpy();
 }
 
@@ -1738,6 +1741,13 @@ function rsTop(){   // 직접 움직임(브라우저 부드러운 스크롤이 �
   const f=t=>{ const k=Math.min(1,(t-t0)/D); window.scrollTo(0,Math.round(y0*(1-(1-(1-k)**3)))); if(k<1) requestAnimationFrame(f); }; requestAnimationFrame(f);
   setTimeout(()=>{ if(scrollY) window.scrollTo(0,0); },D+150);
 }
+function rsTocSubs(el,h,i){   // 소제목(####)이 3개 이상인 칸은 목차에 하위 항목으로
+  const b=el.querySelector(`.rs-body[data-b="${h.dataset.b}"]`); if(!b) return '';
+  const S=[...b.querySelectorAll('.rs-h4')].map(x=>[x,x.textContent.replace(/[\[\]]/g,'').replace(/\s+/g,' ').trim()]).filter(x=>x[1].replace(/[#\s]/g,'').length>1);
+  if(S.length<3) return '';
+  return S.map(([x,t],k)=>{ x.id=`rsh${i}s${k}`; return `<a class="sub" href="#rsh${i}s${k}" onclick="event.preventDefault();rsJump('rsh${i}s${k}')">${esc(t)}</a>`; }).join('');
+}
+function rsJump(id){ const e=document.getElementById(id); if(!e) return; window.scrollTo(0,e.getBoundingClientRect().top+scrollY-80); }
 function rsTocSpy(){
   const nav=document.getElementById('rsToc'); if(!nav) return;
   if(state.view!=='research'||!state.rs.id){ nav.remove(); return; }
