@@ -639,7 +639,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .rs-toc .tt{font-weight:800;font-size:14px;margin-bottom:8px;color:var(--ink)}
 .rs-toc a{color:var(--ink3);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line);line-height:1.35}
 .rs-toc a:hover{color:var(--ink)}.rs-toc a.on{color:var(--accent);border-left-color:var(--accent);font-weight:700}
-.rs-toc a.top{border:0;margin-top:10px;font-size:12px}
+.rs-toc a.rs-up{cursor:pointer;border:0;margin-top:10px;font-size:12px}
 }
 
 .rs-fold{cursor:pointer;user-select:none}.rs-fold .tri{font-size:11px;color:var(--ink3)}
@@ -664,12 +664,16 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .rs-alert{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;background:var(--warn-bg);color:var(--ink);border-radius:12px;padding:10px 14px;margin-top:14px}
 .rs-alert small{color:var(--ink3)}.rs-alert small.late{color:var(--up);font-weight:700}
 .rs-trash{font-size:13px;color:var(--ink3);margin-top:24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.co-search{flex:1;display:flex;justify-content:flex-end;min-width:160px}
+.co-search .inp{max-width:240px;width:100%;padding:8px 12px;font-size:14px;border-radius:999px}
 </style>
 </head>
 <body>
 
 <header class="top"><div class="wrap">
   <div class="brand"><h1>키워드 노트</h1><span>매일 오른 회사를 공부하는 노트</span></div>
+  <div class="co-search"><input class="inp" id="coSearch" type="search" placeholder="🔍 회사 검색" list="coSearchDl" autocomplete="off" onfocus="coSearchList()" onkeydown="if(event.key==='Enter')coSearchGo(this)" onchange="if(stockIdx().some(x=>x.name===this.value))coSearchGo(this)"><datalist id="coSearchDl"></datalist></div>
   <div class="pills"><span class="pill" id="syncPill"><i class="dot"></i>샘플 데이터</span><span class="pill datep"><button id="hdrPrev" onclick="hdrMove(-1)" aria-label="이전 날">‹</button><span id="hdrDate" class="num"></span><button id="hdrNext" onclick="hdrMove(1)" aria-label="다음 날">›</button></span><button class="pill" onclick="openDesign()">디자인</button><button class="pill" onclick="go('set')">설정</button><button class="pill" onclick="exportJson()">백업</button><button class="pill" id="authPill" onclick="authToggle()">로그인</button></div>
 </div></header>
 <div class="tabs-wrap"><div class="wrap"><nav class="tabs" id="tabs">
@@ -713,7 +717,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 12:51';
+var BUILD='2026-12-15 13:02';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1582,18 +1586,32 @@ function rsColInit(el,id){
 }
 function rsColReset(id,key){ const r=rsGet(id), W={...(r.colw||{})}; delete W[key]; rsPut(id,{colw:W}); renderResearch(); }
 /* 종목 분석 칸의 종목명 → 네이버 증권 */
-function rsNaverLinks(el,r){
-  const names=new Map(); (r.picks||[]).forEach(p=>p.code&&names.set(p.name,p.code));
-  if(!names.size) return;
-  const keys=[...names.keys()].sort((a,b)=>b.length-a.length), re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')');
+let _coRe=null;
+function coNameRe(){   // 회사명 → 코드 (3글자 이상만: 흔한 낱말과 겹치지 않게)
+  const L=stockIdx(); if(_coRe&&_coRe.L===L) return _coRe;
+  const m=new Map(L.filter(x=>x.code&&x.name&&x.name.length>=3).map(x=>[x.name,x.code]));
+  const keys=[...m.keys()].sort((a,b)=>b.length-a.length);
+  _coRe={L,m,re:keys.length?new RegExp(keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g'):null}; return _coRe;
+}
+function rsNaverLinks(el,r){   // 본문 속 회사 이름 → 누르면 회사 카드
+  const C=coNameRe(); (r.picks||[]).forEach(p=>p.code&&p.name&&!C.m.has(p.name)&&(C.m.set(p.name,p.code),C.re=null));
+  if(!C.re){ const keys=[...C.m.keys()].sort((a,b)=>b.length-a.length); if(!keys.length) return; C.re=new RegExp(keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g'); }
   el.querySelectorAll('.rs-body').forEach(body=>{
-    if(!/종목/.test(body.dataset.h||'')) return;
-    const done=new Set(), w=document.createTreeWalker(body,NodeFilter.SHOW_TEXT), L=[]; let n; while((n=w.nextNode())) L.push(n);
-    L.forEach(t=>{ if(t.parentNode.closest('a')) return; const m=t.nodeValue.match(re); if(!m) return; const k=m[1], key=k+'@'+(t.parentNode.closest('tr')?t.parentNode.closest('tr').rowIndex+'r':'p');
-      if(done.has(key)) return; done.add(key);
-      const i=m.index, a=document.createElement('a'); a.href=naver(names.get(k)); a.target='_blank'; a.rel='noopener'; a.className='rs-nv'; a.textContent=k; a.title='네이버 증권 열기';
-      const after=t.splitText(i); after.nodeValue=after.nodeValue.slice(k.length); t.parentNode.insertBefore(a,after); });
+    const w=document.createTreeWalker(body,NodeFilter.SHOW_TEXT), L=[]; let n; while((n=w.nextNode())) L.push(n);
+    L.forEach(t=>{ if(t.parentNode.closest('a,th,figcaption')) return; const v=t.nodeValue; C.re.lastIndex=0; const M=[...v.matchAll(C.re)]; if(!M.length) return;
+      const f=document.createDocumentFragment(); let p=0;
+      M.forEach(m=>{ f.append(v.slice(p,m.index)); const a=document.createElement('a'), code=C.m.get(m[0]); a.href=naver(code); a.className='rs-nv'; a.textContent=m[0]; a.title='회사 카드 열기';
+        a.onclick=e=>{ if(e.ctrlKey||e.metaKey) return; e.preventDefault(); openCompany(code,m[0]); }; f.append(a); p=m.index+m[0].length; });
+      f.append(v.slice(p)); t.replaceWith(f); });
   });
+}
+/* ---- 상단 회사 검색 ---- */
+function coSearchList(){ const dl=document.getElementById('coSearchDl'); if(dl&&!dl.children.length) dl.innerHTML=stockIdx().slice(0,5000).map(s=>`<option value="${esc(s.name)}">${esc(s.code)}</option>`).join(''); }
+function coSearchGo(inp){
+  const q=inp.value.trim(); if(!q) return; const L=stockIdx();
+  const hit=L.find(x=>x.name===q||x.code===q)||L.find(x=>x.name.startsWith(q))||L.find(x=>x.name.includes(q));
+  if(!hit){ toast('그 이름의 회사를 못 찾았어요'); return; }
+  openCompany(hit.code,hit.name); inp.value=''; inp.blur();
 }
 /* ---- 페이지에서 바로 고치기: 보이는 그대로 편집 → 저장 때 md로 되돌림 ---- */
 let _rsEd=null;   // {id, i}
@@ -1711,8 +1729,14 @@ function rsToc(el,r){
   const H=[...el.querySelectorAll('.aw-h2')]; if(H.length<3) return;
   H.forEach((h,i)=>h.id='rsh'+i);
   const nav=document.createElement('nav'); nav.id='rsToc'; nav.className='rs-toc';
-  nav.innerHTML=`<div class="tt">${r.emoji?esc(r.emoji)+' ':''}${esc(r.title||'')}</div>`+H.map((h,i)=>`<a href="#rsh${i}" data-i="${i}" onclick="event.preventDefault();document.getElementById('rsh${i}').scrollIntoView({behavior:'smooth',block:'start'})">${esc(h.querySelector('.no')?.textContent||'')} ${esc((h.querySelector('.rs-ht')||h.childNodes[1]||{}).textContent||'')}</a>`).join('')+`<a href="#" class="top" onclick="event.preventDefault();scrollTo({top:0,behavior:'smooth'})">▲ 맨 위로</a>`;
+  nav.innerHTML=`<div class="tt">${r.emoji?esc(r.emoji)+' ':''}${esc(r.title||'')}</div>`+H.map((h,i)=>`<a href="#rsh${i}" data-i="${i}" onclick="event.preventDefault();document.getElementById('rsh${i}').scrollIntoView({behavior:'smooth',block:'start'})">${esc(h.querySelector('.no')?.textContent||'')} ${esc((h.querySelector('.rs-ht')||h.childNodes[1]||{}).textContent||'')}</a>`).join('')+`<a href="#" class="rs-up" onclick="event.preventDefault();rsTop()">▲ 맨 위로</a>`;
   document.body.appendChild(nav); rsTocSpy();
+}
+
+function rsTop(){   // 직접 움직임(브라우저 부드러운 스크롤이 막혀 있어도 동작)
+  const y0=scrollY, t0=performance.now(), D=Math.min(500,150+y0/10); if(!y0) return;
+  const f=t=>{ const k=Math.min(1,(t-t0)/D); window.scrollTo(0,Math.round(y0*(1-(1-(1-k)**3)))); if(k<1) requestAnimationFrame(f); }; requestAnimationFrame(f);
+  setTimeout(()=>{ if(scrollY) window.scrollTo(0,0); },D+150);
 }
 function rsTocSpy(){
   const nav=document.getElementById('rsToc'); if(!nav) return;
