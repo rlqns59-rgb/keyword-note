@@ -581,6 +581,8 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 
 .links{display:flex;flex-wrap:wrap;gap:8px}
 .links .lk{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:10px;background:var(--soft);font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+.links .lk.add{background:none;border:1px dashed var(--line);color:var(--ink3);font-weight:500;cursor:pointer}
+.links .lkx{font-weight:500;font-size:11px;color:var(--ink3);margin-left:4px;padding:0 2px;cursor:pointer}.links .lkx:hover{color:var(--up)}.links .lkx.arm{color:#fff;background:var(--up);border-radius:6px;padding:1px 6px}
 .links .lk span{font-size:11px;color:var(--ink3)}.links .lk:hover{background:var(--line)}
 .lk-row{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-top:8px}
 @media (max-width:640px){.lk-row{grid-template-columns:1fr auto}.lk-row input:nth-child(2){grid-column:1/-1;grid-row:2}}
@@ -631,7 +633,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 11:00';
+var BUILD='2026-12-15 11:01';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1939,7 +1941,21 @@ function saveConfig(){ const {minRate,minValue,leadCount,tone,color,font,mode,ch
 function linksBox(){
   const L=CONFIG.links||[];
   return `<details class="box"><summary><span class="tri">▶</span><h2>유용한 사이트</h2><span class="badge num">${L.length}</span><span class="r" role="button" onclick="event.preventDefault();event.stopPropagation();linksEdit()">✎ 수정</span></summary>
-    <div class="in"><div class="links">${L.length?L.map(l=>`<a class="lk" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.n)} <span>↗</span></a>`).join(''):'<div class="ds">✎ 수정을 눌러 사이트를 추가해 보세요</div>'}</div></div></details>`;
+    <div class="in"><div class="links">${L.map((l,i)=>`<a class="lk" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.n)} <span>↗</span><b class="lkx" role="button" title="삭제" onclick="linksDel(event,this,${i})">✕</b></a>`).join('')}<button class="lk add" onclick="this.style.display='none';document.getElementById('lkQuick').style.display='grid';document.getElementById('lkqU').focus()">+ 사이트 추가</button></div>
+      <div class="lk-row" id="lkQuick" style="display:none"><input class="inp" id="lkqN" placeholder="사이트 이름 (비우면 주소로)"><input class="inp" id="lkqU" placeholder="주소 붙여넣기" onkeydown="if(event.key==='Enter'&&!event.isComposing)linksQuick()"><button class="smallbtn" onclick="linksQuick()">추가</button></div></div></details>`;
+}
+function linksDel(e,el,i){
+  e.preventDefault(); e.stopPropagation();
+  if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='삭제?'; el.classList.add('arm'); setTimeout(()=>{ if(el.isConnected){ delete el.dataset.arm; el.textContent='✕'; el.classList.remove('arm'); } },3000); return; }
+  const n=(CONFIG.links[i]||{}).n; CONFIG.links=CONFIG.links.filter((_,j)=>j!==i); saveConfig(); toast(n+' 지웠어요');
+  if(state.view==='home'){ renderHome(); const b=[...document.querySelectorAll('#v-home details')].find(d=>d.querySelector('.links')); if(b) b.open=true; }
+}
+function linksQuick(){
+  let u=document.getElementById('lkqU').value.trim(); if(!u){ toast('주소를 넣어 주세요'); return; }
+  if(!/^https?:\/\//i.test(u)) u='https://'+u;
+  const n=document.getElementById('lkqN').value.trim()||u.replace(/^https?:\/\/(www\.)?/i,'').split('/')[0];
+  CONFIG.links=[...(CONFIG.links||[]),{n,u}]; saveConfig(); toast(n+' 추가했어요');
+  if(state.view==='home'){ renderHome(); const b=[...document.querySelectorAll('#v-home details')].find(d=>d.querySelector('.links')); if(b) b.open=true; }
 }
 function lkRow(l={n:'',u:''}){ return `<div class="lk-row"><input class="inp" placeholder="사이트 이름" value="${esc(l.n)}"><input class="inp" placeholder="https://주소" value="${esc(l.u)}"><button class="smallbtn" onclick="this.parentNode.remove()">✕</button></div>`; }
 function linksAddRow(){ document.getElementById('lkList').insertAdjacentHTML('beforeend',lkRow()); }
