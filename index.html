@@ -545,6 +545,18 @@ html[data-card="modern"] .card,html[data-card="modern"] .box,html[data-card="mod
 html[data-card="gowun"]{--r:20px}
 html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .aw-h1{letter-spacing:0}
 @media (max-width:640px){.datep #hdrDate{font-size:12px}}
+
+.secbox2{padding:18px 20px;cursor:pointer;transition:box-shadow .15s}
+.secbox2:hover{box-shadow:0 0 0 1px var(--accent2),var(--shadow)}
+.secbox2 .t1{display:flex;align-items:center;gap:8px}
+.secbox2 .t1 h2{font-size:20px;font-weight:800;letter-spacing:-.03em}
+.secbox2 .go{font-size:22px;color:var(--ink3);margin-left:4px}
+.secbox2 .t2{font-size:14px;color:var(--ink2);margin-top:6px}
+.secbox2 .t3{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-top:8px}
+.secbox2 .t3 b{color:var(--ink)}
+.nv{font-size:11px;font-weight:700;color:#03A94D;text-decoration:none;margin-left:4px}
+.edm{font-size:11px;color:var(--accent);font-weight:600;margin-left:4px}
+.pc h4 .pen{margin-left:auto}
 </style>
 </head>
 <body>
@@ -592,7 +604,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 10:17';
+var BUILD='2026-12-15 10:26';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -977,7 +989,7 @@ function secUrlSave(v){ v=v.trim(); if(v&&!/^https?:\/\//.test(v)){ toast('https
 function indDesc(n){ const x=dataStore.secNotes()[secKey('ind',n)]; return x&&x.desc!=null? x.desc : (IND_DESC[n]||''); }
 function secNoteSet(type,name,patch){   // 메모·설명을 한 문서에 함께 저장
   const k=secKey(type,name), o={...(dataStore.secNotes()[k]||{}), type, name, ...patch, updatedAt:new Date(Date.now()+9*36e5).toISOString().replace('Z','+09:00')};
-  const keep=['memo','desc','url','memos','wiki','items','one'].some(f=>{ const v=o[f]; return Array.isArray(v)? v.length : v!=null&&v!==''; });
+  const keep=['memo','desc','url','memos','wiki','items','one','edits'].some(f=>{ const v=o[f]; return Array.isArray(v)? v.length : v!=null&&v!==''; });
   dataStore.setSecNote(k, keep? o : null);
 }
 function secDescSave(v){ const n=state.sec.ind; v=v.replace(/\s+/g,' ').trim(); secNoteSet('ind',n,{desc:v===(IND_DESC[n]||'')?null:v}); toast('저장했어요'); }
@@ -1115,7 +1127,12 @@ function pasteSave(){
 
 /* ---- 기업 카드: 붙여넣은 앤트위키 글을 항목별로 나누기 ---- */
 function coParse(text){
-  const L=wikiClean(text), isNo=s=>/^\d+$/.test(s)||s==='.';
+  const L0=wikiClean(text), L=[];
+  for(let k=0;k<L0.length;k++){   // '1.' + '기업 및 종목 개요' 처럼 두 줄로 나뉜 제목을 한 줄로
+    const a=L0[k], b=L0[k+1];
+    if(/^\d{1,2}\.$/.test(a)&&b&&b.length<=40&&!/^\d/.test(b)&&!/[다음임]\.$/.test(b)){ L.push(a+b); k++; } else L.push(a);
+  }
+  const isNo=s=>/^\d+$/.test(s)||s==='.';
   const items=(a,b)=>{ const out=[]; for(let k=a;k<b;k++){ const s=L[k]; if(isNo(s)) continue; const t=s.replace(/^\d+\s*\.\s*/,''); if(t) out.push(t); } return out; };
   const FK=['시장','시가총액','상대강도','외국인 비중','최대주주','대표이사','산업','테마'];
   const facts=FK.map(k=>{ const i=L.indexOf(k), v=i>=0? L[i+1]||'' : ''; return [k,v]; }).filter(([k,v])=>v&&!/값 없음|^—/.test(v)&&!FK.includes(v));
@@ -1132,20 +1149,44 @@ function coParse(text){
   const ov=secs.find(s=>/개요/.test(s.t)), one=ov&&ov.body.length? ov.body.join(' ').split(/(?<=[다음임]\.)\s/)[0].slice(0,120) : '';
   return {facts,points,risks,secs,one};
 }
+const CO_SLOTS={p:'🌱 투자포인트', r:'⚠️ 리스크', b:'💼 비즈니스 모델'};
+function coData(code){
+  const w=wikiOf('co',code), n=dataStore.secNotes()[secKey('co',code)]||{}, E=n.edits||{}, P=w? coParse(w.text) : {facts:[],points:[],risks:[],secs:[],one:''};
+  const biz=P.secs.find(s=>/비즈니스/.test(s.t));
+  const T={p:P.points.join('\n'), r:P.risks.join('\n'), b:biz? biz.body.join('\n\n') : ''};
+  P.secs.forEach(s=>{ if(s!==biz) T['s'+s.n]=s.body.join('\n\n'); });
+  Object.keys(E).forEach(k=>{ if(E[k]!=null) T[k]=E[k]; });
+  return {w,n,E,P,biz,T};
+}
 function coWiki(code,name){
-  const w=wikiOf('co',code), url=antwiki(name,code), n=dataStore.secNotes()[secKey('co',code)]||{};
-  const btns=`<div class="cw-btns"><a class="aw-btn" href="${esc(url)}" target="_blank" rel="noopener">앤트위키 열기 ↗</a><button class="aw-btn pri" onclick="pasteOpen('co','${code}','${jsq(name)}','${jsq(url)}')">${w?'다시 붙여넣기':'앤트위키 내용 붙여넣기'}</button></div>`;
-  if(!w) return btns+`<div class="placeholder" style="margin-top:10px">앤트위키를 열어 페이지 전체를 복사한 뒤 붙여넣으면, 한 줄 소개·투자포인트·리스크·비즈니스 모델로 나눠 여기에 보여 줘요. 토큰은 쓰지 않아요.</div>`;
-  const P=coParse(w.text), one=n.one||P.one, biz=P.secs.find(s=>/비즈니스/.test(s.t));
-  return `<div class="wk-date" style="margin-top:4px">📅 앤트위키 내용 ${esc(fmtT(w.at))} 입력${w.prev?` · 이전 입력 ${esc(fmtT(w.prev.at))} 보관`:''}</div>
+  const {w,n,E,P,biz,T}=coData(code), url=antwiki(name,code), one=n.one||P.one, a=`'${code}','${jsq(name)}'`;
+  const btns=`<div class="cw-btns"><a class="aw-btn" href="${esc(url)}" target="_blank" rel="noopener">앤트위키 열기 ↗</a><a class="aw-btn" href="${naver(code)}" target="_blank" rel="noopener">네이버 증권 ↗</a><button class="aw-btn pri" onclick="pasteOpen('co','${code}','${jsq(name)}','${jsq(url)}')">${w?'전체 다시 붙여넣기':'앤트위키 내용 붙여넣기'}</button></div>`;
+  const ed=(k,label)=>`<span class="pen" role="button" title="이 항목만 붙여넣기·수정" onclick="event.preventDefault();event.stopPropagation();coEdit(${a},'${k}','${jsq(label)}')">✎</span>`;
+  const mark=k=>E[k]!=null? '<small class="edm">직접 수정</small>' : '';
+  const list=t=>t.split('\n').map(x=>x.trim()).filter(Boolean);
+  const slot=k=>{ const t=T[k]||''; return `<div class="pc"><h4>${CO_SLOTS[k]} ${mark(k)}${ed(k,CO_SLOTS[k])}</h4>${!t?'<div class="ds" style="color:var(--ink3);font-size:13px">비어 있어요. ✎를 눌러 이 항목만 붙여넣거나 적을 수 있어요.</div>':k==='b'? moreText(t,320) : `<ul class="reason">${list(t).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}</div>`; };
+  const others=Object.keys(T).filter(k=>/^s\d+$/.test(k)).sort((x,y)=>x.slice(1)-y.slice(1));
+  const title=k=>{ const s=P.secs.find(s=>'s'+s.n===k); return s? `${s.n}. ${s.t}` : `${k.slice(1)}. 추가 항목`; };
+  return `${w?`<div class="wk-date" style="margin-top:4px">📅 앤트위키 내용 ${esc(fmtT(w.at))} 입력${w.prev?` · 이전 입력 ${esc(fmtT(w.prev.at))} 보관`:''}</div>`:''}
     <div class="one" data-edit title="눌러서 수정" style="cursor:text" onclick="coOneEdit(this,'${code}')">${one?esc(one):'<span style="color:var(--ink3)">한 줄 소개를 적어 보세요</span>'} <span class="pen">✎</span></div>
     ${P.facts.length?`<div class="facts">${P.facts.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`:''}
-    ${P.points.length?`<div class="pc"><h4>🌱 투자포인트</h4><ul class="reason">${P.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
-    ${P.risks.length?`<div class="pc"><h4>⚠️ 리스크</h4><ul class="reason">${P.risks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
-    ${biz?`<div class="pc"><h4>💼 비즈니스 모델</h4>${moreText(biz.body.join('\n\n'),320)}</div>`:''}
-    ${P.secs.filter(s=>s!==biz).map(s=>`<details class="pc wsec"><summary><h4>${s.n}. ${esc(s.t)}</h4><span class="tri">▶</span></summary><div class="aw-body">${esc(s.body.join('\n\n'))}</div></details>`).join('')}
-    ${!P.points.length&&!P.secs.length?`<div class="pc"><h4>붙여넣은 내용</h4>${moreText(w.text,600)}</div>`:''}
+    ${slot('p')}${slot('r')}${slot('b')}
+    ${others.map(k=>`<details class="pc wsec"><summary><h4>${esc(title(k))} ${mark(k)}${ed(k,title(k))}</h4><span class="tri">▶</span></summary><div class="aw-body">${T[k]?esc(T[k]):'<span style="color:var(--ink3)">비어 있어요. ✎를 눌러 채워 주세요.</span>'}</div></details>`).join('')}
+    ${!w?'<div class="placeholder" style="margin-top:10px">앤트위키를 열어 페이지 전체를 복사한 뒤 붙여넣으면 항목별로 나눠 보여 줘요. 항목마다 ✎로 따로 붙여넣거나 고칠 수도 있어요. 토큰은 쓰지 않아요.</div>':''}
     ${btns}`;
+}
+function coEdit(code,name,key,label){
+  const {T,E}=coData(code);
+  openSheet(`<div class="ph"><h2>${esc(label)}</h2><div class="bs">${esc(name)} · 이 항목만 붙여넣기·수정</div></div>
+    <div class="note">앤트위키에서 이 부분만 복사해 붙여넣거나 직접 고치세요.${key==='p'||key==='r'?' 한 줄에 하나씩 적으면 항목으로 나뉘어요.':''} 비우고 저장하면 처음 붙여넣은 내용으로 돌아가요.</div>
+    <textarea class="memo-ta" id="coEditTxt" rows="10" style="margin-top:12px">${esc(T[key]||'')}</textarea>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" onclick="coEditSave('${code}','${jsq(name)}','${key}')">저장</button>${E[key]!=null?`<button class="btn ghost" onclick="document.getElementById('coEditTxt').value='';coEditSave('${code}','${jsq(name)}','${key}')">원래대로</button>`:''}</div>`);
+}
+function coEditSave(code,name,key){
+  const raw=document.getElementById('coEditTxt').value, n=dataStore.secNotes()[secKey('co',code)]||{}, E={...(n.edits||{})};
+  const v=(key==='p'||key==='r')? wikiClean(raw).filter(s=>!/^\d+$|^\.$/.test(s)).map(s=>s.replace(/^\d+\s*\.\s*/,'')).join('\n') : wikiClean(raw).join('\n\n');
+  if(v) E[key]=v; else delete E[key];
+  secNoteSet('co',code,{edits:E}); closeSheet(); toast(v?'저장했어요':'원래대로 돌렸어요'); setTimeout(()=>openCompany(code,name),350);
 }
 function coOneEdit(el,code){
   if(el.querySelector('input')) return;
@@ -1229,13 +1270,11 @@ function renderSecList(){
     return {n,i,th,c,st}; });
   const sum=rows.reduce((a,r)=>a+r.c,0); if(S.sort==='hit') rows.sort((a,b)=>b.c-a.c||a.i-b.i);
   el.innerHTML=`<div class="sumline"><span>산업 <b class="num">${rows.length}</b></span><span>테마 <b class="num">${d.filter(x=>x.theme).length}</b></span><span>최근 30일 급등 <b class="num">${sum}</b>건</span>${qLabel()?`<span style="color:var(--ink3)">${qLabel()}</span>`:''}</div>
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="smallbtn" onclick="secFold(true)">모두 펼치기</button><button class="smallbtn" onclick="secFold(false)">모두 접기</button><button class="smallbtn" onclick="starAll()">⭐ 중요 메모 모아보기</button></div>
-    ${rows.map(r=>`<details class="box secbox" data-i="${r.i}" ${S.open.has(r.n)?'open':''} ontoggle="secToggle(this)"><summary class="sec-sum">
-      <div class="t1"><span class="tri">▶</span><h2>${esc(r.n||'(산업 없음)')}</h2><span class="badge num">${r.th.length}</span><a class="aw-btn" style="margin-left:auto" href="${esc(antUrl(r.n))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">앤트위키 ↗</a></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="smallbtn" onclick="starAll()">⭐ 중요 메모 모아보기</button></div>
+    ${rows.map(r=>`<div class="box secbox2" role="button" onclick="secOpenInd(${r.i})">
+      <div class="t1"><h2>${esc(r.n||'(산업 없음)')}</h2><span class="badge num">테마 ${r.th.length}</span><a class="aw-btn" style="margin-left:auto" href="${esc(antUrl(r.n))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">앤트위키 ↗</a><span class="go">›</span></div>
       <div class="t2">${editSpan('ind',`'${jsq(r.n)}'`,indDesc(r.n))}</div>
-      <div class="t3 num">${r.st.qn?`<span>오늘 ${sgn1(r.st.rate)}</span><span>시총 <b>${jo(r.st.cap)}</b></span>`:''}<span>관련주 <b>${r.st.n}</b>개</span>${r.c?`<span style="color:var(--up)">최근 30일 급등 ${r.c}건</span>`:''}</div></summary>
-      <div class="in" style="padding:0 14px 14px">${themeTable(r.th,hits,since)}
-      <div style="margin-top:12px"><button class="smallbtn" onclick="secOpenInd(${r.i})">${esc(r.n)} 산업 페이지 열기 ›</button></div></div></details>`).join('')}`;
+      <div class="t3 num">${r.st.qn?`<span>오늘 ${sgn1(r.st.rate)}</span><span>시총 <b>${jo(r.st.cap)}</b></span>`:''}<span>관련주 <b>${r.st.n}</b>개</span>${r.c?`<span style="color:var(--up)">최근 30일 급등 ${r.c}건</span>`:''}</div></div>`).join('')}`;
 }
 function secToggle(el){ const n=dictInds(getDict())[+el.dataset.i]; el.open?state.sec.open.add(n):state.sec.open.delete(n); }
 function secFold(v){ document.querySelectorAll('.secbox').forEach(x=>x.open=v); }
@@ -1276,10 +1315,16 @@ function reqText(id){
   const s=Math.floor((Date.now()-r.t0)/1000), el=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
   if(r.st==='error') return `<span style="color:var(--up)">⚠ 실패 — ${esc(r.err)} · 버튼을 다시 누르면 다시 시도해요</span>`;
   if(r.st==='done') return '✓ 완료했어요';
-  if(r.st==='run') return `⏳ 노트북에서 처리 중${r.prog?' · '+esc(r.prog):''}… ${el} 경과`;
-  return s>120? `⏳ ${el} 째 대기 중 — 노트북이 꺼져 있거나 자동 처리가 아직 켜져 있지 않아요. 노트북에서 처리되면 바로 바뀝니다.` : `⏳ 요청 보냄 · 노트북 응답 기다리는 중 ${el}`;
+  if(r.st==='run') return `⏳ 노트북에서 처리 중${r.prog?' · '+esc(r.prog):''}… ${el} 경과 <button class="lnk" onclick="reqCancel('${id}')">중지</button>`;
+  const stop=` <button class="lnk" onclick="reqCancel('${id}')">중지</button>`;
+  return (s>120? `⏳ ${el} 째 대기 중 — 노트북이 꺼져 있거나 자동 처리가 아직 켜져 있지 않아요. 노트북에서 처리되면 바로 바뀝니다.` : `⏳ 요청 보냄 · 노트북 응답 기다리는 중 ${el}`)+stop;
 }
 setInterval(()=>{ for(const id in REQ){ const e=document.getElementById('req-'+id); if(e) e.innerHTML=reqText(id); } },1000);
+function reqCancel(id){
+  delete REQ[id]; cloudWrite([{p:`antReq/${id}`, d:{status:'cancel'}, merge:true}]);
+  const e=document.getElementById('req-'+id); if(e) e.innerHTML=''; toast('요청을 중지했어요');
+}
+const naver = code => `https://finance.naver.com/item/main.naver?code=${encodeURIComponent(code)}`;
 function errWhy(e){
   e=String(e||'');
   if(/텔레그램/.test(e)) return e.slice(0,140);
@@ -1294,7 +1339,7 @@ function antReqSend(id,data,done){
 }
 function reqPoll(id,at,done){
   (function poll(n){ if(n>150) return; setTimeout(async()=>{ try{
-    const r=await FB.read(`antReq/${id}`), R=REQ[id];
+    const r=await FB.read(`antReq/${id}`), R=REQ[id]; if(!R||(r&&r.status==='cancel')) return;
     if(r&&r.at===at){
       if(r.status==='run'){ R.st='run'; R.prog=r.progress||''; }
       if(r.status==='done'){ R.st='done'; await done(); snapSave(); if(state.view==='sector') renderSector(); setTimeout(()=>delete REQ[id],5000); return; }
@@ -1314,14 +1359,14 @@ function antMembers(i){
 }
 function secStocks(x){
   const ts=tstkOf(x.theme), S=state.sec, i=getDict().indexOf(x), rid='m_'+secKey('theme',x.theme);
-  const head=n=>`<div class="aw-h2"><span class="no">2.</span>관련주 ${n?`<small class="num">(${n}개)</small>`:''}<span class="act">${isCloud()?`<button class="aw-btn" onclick="antMembers(${i})">↻ 관련주 새로고침</button>`:''}</span></div><div class="req" id="req-${esc(rid)}">${reqText(rid)}</div>`;
+  const head=n=>`<div class="aw-h2"><span class="no">2.</span>관련주 ${n?`<small class="num">(${n}개)</small>`:''}<span class="act"><a class="aw-btn" href="https://search.naver.com/search.naver?query=${encodeURIComponent(x.theme+' 관련주')}" target="_blank" rel="noopener">인터넷에서 찾기 ↗</a>${x.url?`<a class="aw-btn" href="${esc(x.url)}" target="_blank" rel="noopener">앤트위키 ↗</a>`:''}${isCloud()?`<button class="aw-btn" onclick="antMembers(${i})">↻ 새로고침</button>`:''}</span></div><div class="req" id="req-${esc(rid)}">${reqText(rid)}</div>`;
   if(!ts||!ts.stocks||!ts.stocks.length) return head()+`<div class="placeholder" style="margin-top:12px">${isCloud()?'아직 관련주가 없어요. 오른쪽 ↻ 관련주 새로고침을 누르면 앤트위키에서 가져옵니다.':'로그인하면 관련주가 보여요.'}</div>`;
   const k=S.ssort||'cap', rows=ts.stocks.map(s=>({...s,q:quote(s.code)})), v=s=>!s.q?-1e15: k==='rate'?s.q[1] : k==='price'?s.q[0] : s.q[2];
   rows.sort((a,b)=>v(b)-v(a));
   const th=(key,label,cls='')=>`<th class="${cls}" onclick="state.sec.ssort='${key}';renderSector()">${label}${k===key?' ↓':''}</th>`;
   return head(rows.length)+`<div class="wk-date">${qLabel()}${ts.at?` · 목록 ${esc(fmtT(ts.at).slice(5,10).replace('-','/'))} 갱신`:''}</div>
     <table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">종목</th>${th('price','현재가','hm')}${th('rate','오늘 등락')}${th('cap','시가총액')}<th style="width:34px"></th></tr></thead><tbody>
-    ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}')"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}${wikiOf('co',s.code)?' <span style="font-size:12px">📝</span>':''}</div><div class="ds num">${s.code}</div></td>
+    ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}')"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}${wikiOf('co',s.code)?' <span style="font-size:12px">📝</span>':''}</div><div class="ds num">${s.code} <a class="nv" href="${naver(s.code)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">N 증권</a></div></td>
       <td class="num hm">${s.q?s.q[0].toLocaleString('ko-KR')+'원':'-'}</td><td class="num" style="white-space:nowrap">${s.q?bar(s.q[1])+sgn(s.q[1]):'<span class="ds">시세 없음</span>'}</td><td class="num">${s.q?jo(s.q[2]):'-'}</td>
       <td>${heart(s.code,s.name)}</td></tr>`).join('')}</tbody></table>`;
 }
@@ -1343,6 +1388,7 @@ function openCompany(code,nm){
     ${nick?`<div class="nk">🏷 ${esc(nick)}</div>`:''}${c?`<div class="bs">${esc(c.basis)}</div>`:''}
     ${q?`<div class="sumline num" style="margin-top:8px"><span>${q[0].toLocaleString('ko-KR')}원 ${sgn(q[1])}</span><span>시총 <b>${jo(q[2])}</b></span><span style="color:var(--ink3)">${qLabel()}</span></div>`:''}</div>`;
   const wiki = `<div class="sec-label">앤트위키로 공부하기</div>${coWiki(code,name)}`;
+  // 편집 결과가 비어 있는 항목도 계속 보이게 (edits 객체가 빈 경우 keep 판정)
   if(!c){
     const r=(s.reason||[]).filter(x=>x&&x!=='-');
     openSheet(head+wiki+(r.length?`<div class="sec-label">오늘 오른 이유</div><div class="pc"><p>${r.map(esc).join('<br>')}</p></div>`:''));
