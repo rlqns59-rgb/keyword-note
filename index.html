@@ -649,6 +649,11 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .rs-editing .rs-figdel{display:inline-block;position:absolute;top:10px;right:10px;z-index:3;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:8px}
 .rs-editing .rs-figdel.arm{background:var(--up)}
 .rs-editing figcaption:empty::before{content:attr(data-ph);color:var(--ink3)}
+
+.rs-editing td:empty::before,.rs-editing th:empty::before{content:'\200b'}
+.rs-body:not(.rs-editing){cursor:text}
+
+.rs-tbl td.rs-mg{border-right:1px solid var(--line);background:color-mix(in srgb,var(--soft) 60%,transparent);font-weight:700}
 </style>
 </head>
 <body>
@@ -698,7 +703,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 12:42';
+var BUILD='2026-12-15 12:44';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1433,7 +1438,7 @@ function mdInline(t){
     .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,'$1<i>$2</i>')
     .replace(/(https?:\/\/[^\s<)]+)/g,'<a href="$1" target="_blank" rel="noopener">링크 ↗</a>');
 }
-function mdToHtml(md){
+function mdToHtml(md,edit){
   const L=String(md||'').replace(/\r/g,'').split('\n'), out=[]; let i=0;
   while(i<L.length){
     const s=L[i].trim();
@@ -1444,8 +1449,9 @@ function mdToHtml(md){
       const rows=[]; while(i<L.length&&L[i].trim().startsWith('|')){ const r=L[i].trim(); i++;
         if(/^\|[\s:|-]+\|$/.test(r)) continue;
         const c=r.replace(/^\||\|$/g,'').split('|').map(x=>x.trim()); if(c.every(x=>!x)) continue; rows.push(c); }
-      if(rows.length){ const n=Math.max(...rows.map(r=>r.length));
-        out.push(`<div class="rs-tw"><table class="rs-tbl">${rows.map((r,j)=>`<tr>${Array.from({length:n},(_,k)=>{ const v=r[k]||''; return j===0?`<th>${mdInline(v)}</th>`:`<td>${mdInline(v)}</td>`; }).join('')}</tr>`).join('')}</table></div>`); }
+      if(rows.length){ const n=Math.max(...rows.map(r=>r.length)), span=rows.map(()=>1), skip=rows.map(()=>false);
+        if(!edit){ let anc=-1; rows.forEach((r,j)=>{ if(j===0) return; if(!(r[0]||'').trim()&&anc>0){ span[anc]++; skip[j]=true; } else anc=j; }); }   // 첫 열 빈 칸은 위 칸과 합쳐 보이기
+        out.push(`<div class="rs-tw"><table class="rs-tbl">${rows.map((r,j)=>`<tr>${Array.from({length:n},(_,k)=>{ const v=r[k]||''; if(k===0&&skip[j]) return ''; return j===0?`<th>${mdInline(v)}</th>`:`<td${k===0&&span[j]>1?` rowspan="${span[j]}" class="rs-mg"`:''}>${mdInline(v)}</td>`; }).join('')}</tr>`).join('')}</table></div>`); }
       continue;
     }
     if((m=s.match(/^#{1,6}\s*(.+)$/))){ out.push(`<h4 class="rs-h4">${mdInline(m[1].replace(/\*\*/g,''))}</h4>`); i++; continue; }
@@ -1532,6 +1538,11 @@ function renderRsDoc(el,id){
     <div class="memo-in">${mdArea('rsLogIn','',3)}<div class="row"><button class="smallbtn" onclick="rsLogAdd(${a})">남기기</button></div></div>
     <div style="height:30px"></div>`;
   imgHydrate(el); rsColInit(el,id); rsNaverLinks(el,r); rsToc(el,r);
+  el.querySelectorAll('.rs-body').forEach(b=>{
+    b.title='두 번 누르면 이 칸을 바로 고칠 수 있어요';
+    b.ondblclick=e=>{ if(b.classList.contains('rs-editing')||e.target.closest('a,.rs-rz')) return; if(_rsEd){ toast('먼저 편집 중인 칸을 저장하거나 취소해 주세요'); return; } rsInlineEdit(id,+b.dataset.b); };
+    b.addEventListener('click',e=>{ if(_rsEd&&!b.classList.contains('rs-editing')&&!e.target.closest('a')) toast('지금은 위쪽에 테두리가 있는 칸만 고칠 수 있어요 · 이 칸은 저장 후 ✎ 수정이나 두 번 누르기'); });
+  });
 }
 /* 표 열 너비: 머리글 오른쪽 끝을 끌어서 조정, 리서치마다 저장 (colw: {'블록-표': [px…]}) */
 function rsColInit(el,id){
@@ -1572,7 +1583,7 @@ function rsInlineEdit(id,i){
   const body=document.querySelector(`.rs-body[data-b="${i}"]`), h=document.querySelector(`.aw-h2[data-b="${i}"] .rs-ht`); if(!body) return;
   const b=(rsGet(id).blocks||[])[i]||{h:'',md:''};
   _rsEd={id,i};
-  body.innerHTML=mdToHtml(b.md)||'<p><br></p>'; imgHydrate(body); body.querySelectorAll('figure').forEach(rsFigTools);
+  body.innerHTML=mdToHtml(b.md,true)||'<p><br></p>'; imgHydrate(body); body.querySelectorAll('figure').forEach(rsFigTools);
   body.classList.add('rs-editing'); body.contentEditable='true'; if(h){ h.contentEditable='true'; h.classList.add('rs-editing-h'); }
   body.insertAdjacentHTML('beforebegin',`<div class="rs-tb" id="rsTb">
     <button onmousedown="event.preventDefault()" onclick="document.execCommand('bold')" title="굵게"><b>B</b></button>
