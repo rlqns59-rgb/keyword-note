@@ -39,8 +39,8 @@ async function write(ops){
 /* 읽기: 로그인 때 한 번에 전부 (화면은 메모리 캐시로 동기 렌더) */
 async function load(){
   const base = `users/${uid}`, col = p => getDocs(collection(db, `${base}/${p}`));
-  const [s, dict, days, cos, quiz, meta] = await Promise.all([ getDoc(doc(db, `${base}/settings/main`)), col('themeDict'), col('days'), col('companies'), col('quiz'),
-    getDoc(doc(db, `${base}/meta/collector`)).catch(()=>null) ]);
+  const [s, dict, days, cos, quiz, meta, notes] = await Promise.all([ getDoc(doc(db, `${base}/settings/main`)), col('themeDict'), col('days'), col('companies'), col('quiz'),
+    getDoc(doc(db, `${base}/meta/collector`)).catch(()=>null), col('sectorNotes') ]);
   const dayArr = days.docs.map(d=>({ id:d.id, data:d.data(), stocks:[] }));
   for(let i=0;i<dayArr.length;i+=20){
     await Promise.all(dayArr.slice(i,i+20).map(async d=>{ const ss = await col(`days/${d.id}/stocks`); d.stocks = ss.docs.map(x=>({ id:x.id, data:x.data() })); }));
@@ -50,6 +50,7 @@ async function load(){
     days: dayArr,
     companies: cos.docs.map(d=>({ id:d.id, data:d.data() })),
     quiz: quiz.docs.map(d=>({ id:d.id, data:d.data() })),
+    notes: notes.docs.map(d=>({ id:d.id, data:d.data() })),
     collector: meta&&meta.exists()? meta.data() : null };
 }
 window.FB = {
@@ -453,7 +454,7 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
 <div class="tabs-wrap"><div class="wrap"><nav class="tabs" id="tabs">
   <button data-v="home" class="on">홈</button>
   <button data-v="kw">키워드</button>
-  <button data-v="sector">섹터<small>준비중</small></button>
+  <button data-v="sector">섹터</button>
   <button data-v="watch">관심종목<small>준비중</small></button>
   <button data-v="set">설정</button>
 </nav></div></div>
@@ -473,7 +474,7 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
     </nav>
     <div id="kwBody"></div>
   </section>
-  <section class="view" id="v-sector"><div class="empty"><div class="ic">🧭</div><b>섹터 공부</b>매달 공부하는 섹터를 기록하는 공간입니다.<br>다음 단계에서 열립니다.</div></section>
+  <section class="view" id="v-sector"></section>
   <section class="view" id="v-watch"><div class="empty"><div class="ic">⭐</div><b>관심종목</b>관심종목 자동 트래킹 공간입니다.<br>다음 단계에서 열립니다.</div></section>
   <section class="view" id="v-set"></section>
 </main>
@@ -488,7 +489,7 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', channels:['',''] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-14 13:44';
+var BUILD='2026-12-15 09:22';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -615,6 +616,13 @@ const dataStore = {
     Object.keys(DB._dictSent).forEach(id=>{ if(!keep.has(id)){ ops.push({p:`themeDict/${id}`, del:true}); delete DB._dictSent[id]; } });
     DB.c.dict=d&&d.length?d:null; cloudWrite(ops);
   },
+  /* 섹터 공부 메모 — 이름으로 저장해 사전을 다시 올려도 남는다 */
+  secNotes(){ return isCloud()? (DB.c.notes=DB.c.notes||{}) : LS.get('sectorNotes',{}); },
+  setSecNote(id,v){
+    const m=this.secNotes(); if(v) m[id]=v; else delete m[id];
+    if(!isCloud()) return LS.set('sectorNotes',m);
+    cloudWrite([v?{p:`sectorNotes/${id}`, d:v}:{p:`sectorNotes/${id}`, del:true}]);
+  },
   quiz(){ if(!isCloud()) return LS.get('quiz30',{}); const o={}; REVIEW_SAMPLE.d30.forEach((r,i)=>{ const q=DB.c.quiz[qid(r)]; if(q) o[i]=q.mark; }); return o; },
   setQuiz(i,v){
     if(!isCloud()){ const q=LS.get('quiz30',{}); q[i]=v; LS.set('quiz30',q); return; }
@@ -660,7 +668,7 @@ function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.
 /* =========================================================
    상태
    ========================================================= */
-const state = { view:'home', sub:'today', date:'2026-12-03', sort:'theme', open:new Set(), q:'', cal:{y:2026,m:11,sel:null}, mon:{y:2026,m:11,sort:'days'}, revealed:{}, dict:{ind:null,q:'',cat:null,box:false} };
+const state = { view:'home', sub:'today', date:'2026-12-03', sort:'theme', open:new Set(), q:'', cal:{y:2026,m:11,sel:null}, mon:{y:2026,m:11,sort:'days'}, revealed:{}, dict:{ind:null,q:'',cat:null,box:false}, sec:{ind:null,theme:null,q:'',sort:'dict',open:new Set()} };
 const latestDate = () => dataStore.dayKeys().filter(k=>!dataStore.day(k).manual).slice(-1)[0];
 
 /* =========================================================
@@ -850,6 +858,107 @@ function coRows(list){
 }
 
 /* =========================================================
+   섹터: 산업 → 테마 → 내 급등 기록 + 공부 메모
+   ========================================================= */
+const secKey = (type,name) => type+'_'+String(name).replace(/\//g,'|');   // 문서 이름에 / 를 쓸 수 없음
+const IND_DESC = {'바이오·헬스케어':'약과 의료기기로 병을 막고 고치는 산업','통신':'전화와 인터넷을 이어 주는 망과 장비','반도체':'전자제품의 두뇌와 기억을 만드는 산업','IT 서비스·SW':'프로그램과 인터넷 서비스를 만들고 운영하는 산업','2차전지':'충전해서 다시 쓰는 배터리와 그 재료','항공·방산·우주':'비행기, 무기, 위성과 로켓을 만드는 산업','미디어·엔터·게임':'드라마, 음악, 게임처럼 즐길 거리를 만드는 산업','자동차·모빌리티':'자동차와 그 부품, 이동 서비스','전력·에너지·신재생':'전기를 만들고 보내고 저장하는 산업','조선·해운':'배를 만들고 그 배로 짐을 나르는 산업','건설·시멘트·부동산':'집과 도로를 짓고 땅과 건물을 다루는 산업','디스플레이':'TV와 휴대폰 화면을 만드는 산업','인물·정치·정책':'정치인 소식이나 정부 정책에 따라 움직이는 묶음','금융':'돈을 맡기고 빌리고 투자하게 돕는 산업','로봇':'사람 일을 돕는 로봇과 그 부품','화학·소재':'석유 등으로 여러 제품의 재료를 만드는 산업','자원·원자재':'금속, 석유, 가스처럼 땅에서 나는 재료','유통·소매·패션·화장품':'옷과 화장품 등 물건을 만들어 소비자에게 파는 산업','기상·날씨':'더위, 추위, 재난 소식에 따라 움직이는 묶음','음식료·농수산':'먹고 마실 것을 기르고 만드는 산업'};
+const ANT_URL = {'반도체':'https://www.ant.wiki/themes/semiconductor'};
+function antUrl(n){ const x=dataStore.secNotes()[secKey('ind',n)]; return (x&&x.url)||ANT_URL[n]||'https://www.ant.wiki/themes'; }
+function secUrlSave(v){ v=v.trim(); if(v&&!/^https?:\/\//.test(v)){ toast('https:// 로 시작하는 주소를 넣어 주세요'); return; } secNoteSet('ind',state.sec.ind,{url:v||null}); toast('저장했어요'); }
+function indDesc(n){ const x=dataStore.secNotes()[secKey('ind',n)]; return x&&x.desc!=null? x.desc : (IND_DESC[n]||''); }
+function secNoteSet(type,name,patch){   // 메모·설명을 한 문서에 함께 저장
+  const k=secKey(type,name), o={...(dataStore.secNotes()[k]||{}), type, name, ...patch, updatedAt:new Date(Date.now()+9*36e5).toISOString().replace('Z','+09:00')};
+  dataStore.setSecNote(k, (o.memo||o.desc!=null||o.url)? o : null);
+}
+function secDescSave(v){ const n=state.sec.ind; v=v.replace(/\s+/g,' ').trim(); secNoteSet('ind',n,{desc:v===(IND_DESC[n]||'')?null:v}); toast('저장했어요'); }
+function secNoteMove(type,from,to){
+  const m=dataStore.secNotes(), a=m[secKey(type,from)], b=m[secKey(type,to)]; if(!a||secKey(type,from)===secKey(type,to)) return;
+  dataStore.setSecNote(secKey(type,to),{...(b||{}),...a, name:to, memo:[b&&b.memo,a.memo].filter(Boolean).join('\n')}); dataStore.setSecNote(secKey(type,from),null);
+}
+/* 테마별 급등 기록 (최신순) */
+function secHits(){
+  const m={}; dataStore.dayKeys().slice().reverse().forEach(k=>{ if(dataStore.day(k).manual) return;
+    dataStore.stocks(k).slice().sort((a,b)=>b.changeRate-a.changeRate).forEach(s=>{ if(s.theme&&s.themeStatus!=='review') (m[s.theme]=m[s.theme]||[]).push({date:k,s}); }); });
+  return m;
+}
+function secSince(){ const t=new Date(CONFIG.today+'T00:00:00'); t.setDate(t.getDate()-30); return `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`; }
+function secGo(ind,theme){ Object.assign(state.sec,{ind,theme}); renderSector(); window.scrollTo({top:0,behavior:'instant'}); }
+function secOpenInd(i){ secGo(dictInds(getDict())[i],null); }
+function secOpenTheme(i){ const x=getDict()[i]; secGo(x.industry,x.theme); }
+function secMemo(type,name){
+  const n=dataStore.secNotes()[secKey(type,name)];
+  return `<div class="card" style="margin-top:14px"><div class="blk" style="margin-top:0"><div class="lbl">📝 공부 메모${n&&n.updatedAt?`<span class="num" style="font-weight:500">${esc(n.updatedAt.slice(5,10).replace('-','/'))} 저장</span>`:''}</div>
+    <textarea class="memo-ta" rows="4" style="field-sizing:content" placeholder="이 ${type==='ind'?'산업':'테마'}에 대해 공부한 내용을 적어 보세요" onchange="secMemoSave('${type}',this.value)">${esc(n?n.memo:'')}</textarea></div></div>`;
+}
+function secMemoSave(type,v){
+  const name=type==='ind'?state.sec.ind:state.sec.theme, memo=v.trim();
+  secNoteSet(type,name,{memo}); toast(memo?'저장했어요':'메모를 비웠어요');
+}
+function renderSector(){
+  const el=document.getElementById('v-sector'), S=state.sec, d=getDict(), inds=dictInds(d);
+  if(S.theme&&!d.some(x=>x.theme===S.theme&&x.industry===S.ind)) S.theme=null;
+  if(S.ind!=null&&!inds.includes(S.ind)) S.ind=S.theme=null;
+  if(S.theme) return renderSecTheme(el,d);
+  if(S.ind!=null) return renderSecInd(el,d);
+  const left=dataStore.dayKeys().reduce((n,k)=>n+(dataStore.day(k).manual?0:(dataStore.day(k).stocks||[]).filter(needsReview).length),0);
+  el.innerHTML=`
+    <input class="search" placeholder="산업 · 테마 · 별칭 검색" value="${esc(S.q)}" oninput="state.sec.q=this.value;renderSecList()">
+    <div class="seg"><button class="${S.sort==='dict'?'on':''}" onclick="state.sec.sort='dict';renderSector()">기본 순</button><button class="${S.sort==='hit'?'on':''}" onclick="state.sec.sort='hit';renderSector()">최근 급등 많은 순</button></div>
+    ${left?`<div class="fixbar">⚠ 검수 필요 ${left}종목은 테마가 정해져야 여기에 모여요<button onclick="go('kw','fix')">정리하기</button></div>`:''}
+    <div id="secList"></div><div style="height:20px"></div>`;
+  renderSecList();
+}
+function secThemeRow(x,i,hits,since,showInd){
+  const h=hits[x.theme]||[], r=h.filter(t=>t.date>=since).length, memo=dataStore.secNotes()[secKey('theme',x.theme)];
+  return `<button class="co" onclick="secOpenTheme(${i})"><span>${showInd?`<span class="a">${esc(x.industry)}</span><br>`:''}<span class="b">${esc(x.theme)}</span>${memo?' <span class="c">📝</span>':''}<br><span class="c">${esc(x.desc||x.aliases||'')}</span></span>
+    <span class="cnt num">${h.length?`${r?`최근 ${r}건`:`${h.length}건`}<br><span style="color:var(--ink3)">${h[0].date.slice(5).replace('-','/')}</span>`:''}</span></button>`;
+}
+function renderSecList(){
+  const el=document.getElementById('secList'); if(!el) return;
+  const S=state.sec, d=getDict(), hits=secHits(), since=secSince(), q=normKey(S.q), notes=dataStore.secNotes();
+  if(q){
+    const f=d.map((x,i)=>({x,i})).filter(({x})=>x.theme&&normKey([x.industry,x.theme,x.aliases].join('|')).includes(q));
+    el.innerHTML=`<div class="sumline"><span>테마 <b class="num">${f.length}</b>개</span></div><div class="list" style="margin-top:12px">${f.map(({x,i})=>secThemeRow(x,i,hits,since,true)).join('')||'<div class="empty" style="padding:30px">검색 결과가 없어요</div>'}</div>`; return;
+  }
+  const rows=dictInds(d).map((n,i)=>{ const th=d.filter(x=>x.industry===n&&x.theme), by=th.map(x=>({t:x.theme,c:(hits[x.theme]||[]).filter(h=>h.date>=since).length})).filter(x=>x.c).sort((a,b)=>b.c-a.c);
+    return {n,i,th:th.length,by,c:by.reduce((a,x)=>a+x.c,0)}; });
+  const sum=rows.reduce((a,r)=>a+r.c,0); if(S.sort==='hit') rows.sort((a,b)=>b.c-a.c||a.i-b.i);
+  el.innerHTML=`<div class="sumline"><span>산업 <b class="num">${rows.length}</b></span><span>테마 <b class="num">${d.filter(x=>x.theme).length}</b></span><span>최근 30일 급등 <b class="num">${sum}</b>건</span></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="smallbtn" onclick="secFold(true)">모두 펼치기</button><button class="smallbtn" onclick="secFold(false)">모두 접기</button></div>
+    ${rows.map(r=>`<details class="box secbox" data-i="${r.i}" ${S.open.has(r.n)?'open':''} ontoggle="secToggle(this)"><summary style="flex-wrap:wrap"><span class="tri">▶</span><h2>${esc(r.n||'(산업 없음)')}</h2><span class="badge num">${r.th}</span><span class="r num">${r.c?`최근 급등 ${r.c}건 · `:''}<a href="${esc(antUrl(r.n))}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:var(--accent);text-decoration:none">앤트위키 ↗</a></span>
+      ${indDesc(r.n)?`<span style="flex-basis:100%;font-size:13px;color:var(--ink2);padding-left:18px">${esc(indDesc(r.n))}</span>`:''}</summary><div class="in" style="padding:0">
+      ${d.map((x,i)=>({x,i})).filter(({x})=>x.industry===r.n&&x.theme).map(({x,i})=>secThemeRow(x,i,hits,since)).join('')}
+      <div style="padding:12px 18px"><button class="lnk" onclick="secOpenInd(${r.i})">${notes[secKey('ind',r.n)]?'📝 산업 메모 보기':'산업 메모 쓰기'}</button></div></div></details>`).join('')}`;
+}
+function secToggle(el){ const n=dictInds(getDict())[+el.dataset.i]; el.open?state.sec.open.add(n):state.sec.open.delete(n); }
+function secFold(v){ document.querySelectorAll('.secbox').forEach(x=>x.open=v); }
+function renderSecInd(el,d){
+  const S=state.sec, hits=secHits(), since=secSince(), rows=d.map((x,i)=>({x,i})).filter(({x})=>x.industry===S.ind&&x.theme), tot=rows.reduce((a,{x})=>a+(hits[x.theme]||[]).length,0);
+  if(S.sort==='hit') rows.sort((a,b)=>(hits[b.x.theme]||[]).length-(hits[a.x.theme]||[]).length||a.i-b.i);
+  el.innerHTML=`<button class="lnk" style="margin-top:16px" onclick="secGo(null,null)">‹ 산업 목록</button>
+    <div class="daybar"><div class="d">${esc(S.ind||'(산업 없음)')}</div></div>
+    <div class="card" style="margin-top:12px"><div class="blk" style="margin-top:0"><div class="lbl">무엇을 하는 산업인가</div>
+      <textarea class="memo-ta" rows="1" style="field-sizing:content" placeholder="이 산업이 하는 일을 한 줄로" onkeydown="dictKey(event)" onchange="secDescSave(this.value)">${esc(indDesc(S.ind))}</textarea></div>
+      <div class="blk"><div class="lbl">앤트위키 주소<a class="lnk" style="margin-left:auto;text-decoration:none" href="${esc(antUrl(S.ind))}" target="_blank" rel="noopener">열기 ↗</a></div>
+      <input class="inp" value="${esc(antUrl(S.ind))}" placeholder="https://www.ant.wiki/themes/..." onchange="secUrlSave(this.value)"></div></div>
+    <div class="sumline"><span>테마 <b class="num">${rows.length}</b></span><span>급등 기록 <b class="num">${tot}</b>건</span></div>
+    ${secMemo('ind',S.ind)}
+    <div class="list" style="margin-top:14px">${rows.map(({x,i})=>secThemeRow(x,i,hits,since)).join('')||'<div class="empty" style="padding:30px">아직 테마가 없어요</div>'}</div><div style="height:20px"></div>`;
+}
+function renderSecTheme(el,d){
+  const S=state.sec, x=d.find(t=>t.theme===S.theme&&t.industry===S.ind), h=secHits()[x.theme]||[], al=dictAliases(x), days=[...new Set(h.map(t=>t.date))], back=dictInds(d).indexOf(x.industry);
+  el.innerHTML=`<div style="display:flex;gap:8px;margin-top:16px"><button class="lnk" onclick="secOpenInd(${back})">‹ ${esc(x.industry||'(산업 없음)')}</button><button class="lnk" onclick="secEditDict()">사전에서 수정</button></div>
+    <div class="daybar"><div class="d">${esc(x.theme)}</div></div>
+    ${x.desc?`<div class="one" style="margin-top:12px">${esc(x.desc)}</div>`:''}
+    ${al.length?`<div class="kw" style="margin-top:12px">${al.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}
+    ${secMemo('theme',x.theme)}
+    <div class="group"><div class="gh"><h3>내 급등 기록</h3><span class="st">${h.length?`<span class="num">${days.length}일 · ${h.length}건</span>`:''}</span></div>
+    ${days.map(k=>`<div class="sumline"><span><b class="num">${fmtDate(k)}</b> ${dowOf(k)}요일</span></div><div class="list" style="margin-top:8px">${h.filter(t=>t.date===k).map(({s})=>`<button class="co" onclick="openCompany('${s.code}')"><span><span class="b">${esc(s.name)}</span><br><span class="c">${esc((s.reason||[])[0]||'')}</span></span><span class="cnt num"><b style="color:var(--up)">${pct(s.changeRate)}</b><br><span style="color:var(--ink3)">${eok(s.tradingValue)}</span></span></button>`).join('')}</div>`).join('')
+      ||'<div class="placeholder">아직 이 테마로 급등한 기록이 없어요. 자동 수집이 쌓이면 여기에 모입니다.</div>'}</div><div style="height:20px"></div>`;
+}
+function secEditDict(){ Object.assign(state.dict,{ind:state.sec.ind,q:'',box:true}); go('set'); const b=document.getElementById('dictBox'); if(b) b.parentNode.scrollIntoView(); window.scrollBy(0,-70); }
+
+/* =========================================================
    시트 (회사 팝업 / 날짜 상세)
    ========================================================= */
 function openSheet(html){ const s=document.getElementById('sheet'); s.innerHTML='<div class="grab"></div><button class="x" onclick="closeSheet()">✕</button>'+html; s.scrollTop=0; s.classList.add('on'); document.getElementById('dim').classList.add('on'); history.pushState({sheet:1},''); }
@@ -913,6 +1022,7 @@ function go(v,sub){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='home') renderHome();
   if(v==='kw') renderKw();
+  if(v==='sector') renderSector();
   if(v==='set') renderSettings();
   window.scrollTo({top:0,behavior:'instant'});
 }
@@ -1187,6 +1297,7 @@ function catRenameInd(i,el){
   if(!v||v===old){ el.value=old; return; }
   if(dictInds(d).some(n=>n!==old&&normKey(n)===normKey(v))){ el.value=old; toast('같은 이름의 산업이 이미 있어요'); return; }
   let n=0; d.filter(x=>x.industry===old).forEach(x=>{ if(x.theme) n+=catSyncRecords(x,{industry:v,theme:x.theme}); x.industry=v; });
+  secNoteMove('ind',old,v); if(state.sec.ind===old) state.sec.ind=v;
   if(state.dict.ind===old) state.dict.ind=v;
   catDone(d,catMsg(n));
 }
@@ -1214,7 +1325,7 @@ function catTaken(d,v,self){ const o=dictOwner(d,v,self); if(o) toast(`이미 �
 function catRenameTheme(i,el){
   const d=getDict(), x=d[i], v=el.value.replace(/\s+/g,' ').trim();
   if(!v||v===x.theme||catTaken(d,v,x)){ el.value=x.theme; return; }
-  const n=catSyncRecords(x,{industry:x.industry,theme:v}); x.theme=v;
+  const n=catSyncRecords(x,{industry:x.industry,theme:v}); secNoteMove('theme',x.theme,v); if(state.sec.theme===x.theme) state.sec.theme=v; x.theme=v;
   x.aliases=dictAliases(x).filter(a=>normKey(a)!==normKey(v)).join(', '); catDone(d,catMsg(n));
 }
 function catMoveTheme(i,j){
@@ -1256,7 +1367,7 @@ function companyFromFs(code,d){ const o={...(d||{}), code}; if(o.points) o.point
 function companyToFs(c){ const o={...c}; if(o.points) o.points=toMaps(o.points,POINT); if(o.issues) o.issues=toMaps(o.issues,ISSUE); if(o.terms) o.terms=toMaps(o.terms,TERM); return o; }
 function dayDoc(d){ return { date:d.date, manual:!!d.manual, lead:d.lead||[], strong:d.strong||[], dayMemo:d.dayMemo||'', closed:!!d.closed }; }
 function buildCache(raw){
-  const c={ settings:raw.settings||null, dict:null, days:{}, companies:{}, quiz:{} };
+  const c={ settings:raw.settings||null, dict:null, days:{}, companies:{}, quiz:{}, notes:{} };
   DB._dictSent={};
   if(raw.dict&&raw.dict.length){ c.dict=raw.dict.map((x,i)=>({id:x.id,...dictVal(Number.isFinite(x.order)?x:{...x,order:i})})).sort((a,b)=>a.order-b.order);
     c.dict.forEach(x=>DB._dictSent[x.id]=JSON.stringify(dictVal(x))); }
@@ -1265,6 +1376,7 @@ function buildCache(raw){
     c.days[d.id]=day; });
   (raw.companies||[]).forEach(x=>c.companies[x.id]=companyFromFs(x.id,x.data));
   (raw.quiz||[]).forEach(x=>c.quiz[x.id]=x.data);
+  (raw.notes||[]).forEach(x=>c.notes[x.id]=x.data);
   c.collector = raw.collector||null;
   return c;
 }
@@ -1299,7 +1411,7 @@ function syncUI(){
 }
 window.addEventListener('online',()=>{ syncUI(); flush(); });
 window.addEventListener('offline',syncUI);
-function rerender(){ if(state.view==='home') renderHome(); else if(state.view==='kw') renderKw(); else if(state.view==='set') renderSettings(); }
+function rerender(){ if(state.view==='home') renderHome(); else if(state.view==='kw') renderKw(); else if(state.view==='sector') renderSector(); else if(state.view==='set') renderSettings(); }
 function fixDate(){ const k=dataStore.dayKeys().filter(k=>!dataStore.day(k).manual); if(k.length&&!k.includes(state.date)) state.date=k[k.length-1]; }
 function applyCloudConfig(){ Object.assign(CONFIG, JSON.parse(JSON.stringify(CONFIG_DEFAULT)), DB.c.settings||{}, {today:CONFIG.today}); applyTone(); }
 
@@ -1357,6 +1469,7 @@ function migrateLocal(){
   let moved=0;
   const dict=LS.get('themeDict',null);
   if(dict&&dict.length&&!DB.c.dict){ dict.forEach((x,i)=>{ x.id=x.id||'t'+Math.random().toString(36).slice(2,9); if(!Number.isFinite(x.order)) x.order=i; const v=dictVal(x); DB._dictSent[x.id]=JSON.stringify(v); ops.push({p:`themeDict/${x.id}`, d:v}); }); DB.c.dict=dict; moved++; }
+  Object.entries(LS.get('sectorNotes',{})).forEach(([id,v])=>{ DB.c.notes=DB.c.notes||{}; if(DB.c.notes[id]) return; DB.c.notes[id]=v; ops.push({p:`sectorNotes/${id}`, d:v}); moved++; });
   const keys=[]; try{ for(let i=0;i<localStorage.length;i++) keys.push(localStorage.key(i)); }catch(e){}
   keys.forEach(k=>{
     if(k.startsWith('nick:')){ const code=k.slice(5), v=LS.get(k,null); if(!v) return;
@@ -1545,7 +1658,7 @@ function commitImport(){
    ========================================================= */
 function backupObject(){
   const out={ app:'keyword-note', version:3, exportedAt:new Date().toISOString(), settings:DB.c.settings||null,
-    themeDict:(DB.c.dict||[]).map(x=>({id:x.id,...dictVal(x)})), days:{}, companies:{}, quiz:DB.c.quiz||{} };
+    themeDict:(DB.c.dict||[]).map(x=>({id:x.id,...dictVal(x)})), days:{}, companies:{}, quiz:DB.c.quiz||{}, sectorNotes:DB.c.notes||{} };
   Object.entries(DB.c.days).forEach(([date,d])=>{ const o=dayDoc(d); if(d.stocks) o.stocks=Object.fromEntries(d.stocks.map(s=>[s.code,stockToFs(s)])); out.days[date]=o; });
   Object.entries(DB.c.companies).forEach(([code,c])=>out.companies[code]=companyToFs(c));
   return out;
@@ -1584,7 +1697,8 @@ function commitRestore(){
   if(obj.version===3){
     const raw={ settings:obj.settings||null, dict:obj.themeDict||[],
       days:Object.entries(obj.days).map(([id,d])=>{ const {stocks,...rest}=d; return {id, data:rest, stocks:Object.entries(stocks||{}).map(([sid,s])=>({id:sid,data:s}))}; }),
-      companies:Object.entries(obj.companies||{}).map(([id,d])=>({id,data:d})), quiz:Object.entries(obj.quiz||{}).map(([id,d])=>({id,data:d})) };
+      companies:Object.entries(obj.companies||{}).map(([id,d])=>({id,data:d})), quiz:Object.entries(obj.quiz||{}).map(([id,d])=>({id,data:d})),
+      notes:Object.entries(obj.sectorNotes||DB.c.notes||{}).map(([id,d])=>({id,data:d})) };   // 예전 백업엔 섹터 메모가 없으니 지금 메모를 남긴다
     const keep=new Set();
     if(raw.settings){ ops.push({p:'settings/main', d:raw.settings}); keep.add('settings/main'); }
     raw.dict.forEach((x,i)=>{ if(!Number.isFinite(x.order)) x.order=i; const p=`themeDict/${x.id}`; keep.add(p); ops.push({p, d:dictVal(x)}); });
@@ -1592,7 +1706,9 @@ function commitRestore(){
       d.stocks.forEach(s=>{ const p=`days/${d.id}/stocks/${s.id}`; keep.add(p); ops.push({p, d:s.data}); }); });
     raw.companies.forEach(c=>{ const p=`companies/${c.id}`; keep.add(p); ops.push({p, d:c.data}); });
     raw.quiz.forEach(q=>{ const p=`quiz/${q.id}`; keep.add(p); ops.push({p, d:q.data}); });
+    raw.notes.forEach(x=>{ const p=`sectorNotes/${x.id}`; keep.add(p); ops.push({p, d:x.data}); });
     const dels=[];
+    Object.keys(DB.c.notes||{}).forEach(x=>dels.push(`sectorNotes/${x}`));
     Object.entries(DB.c.days).forEach(([date,d])=>{ (d.stocks||[]).forEach(s=>dels.push(`days/${date}/stocks/${s.code}`)); dels.push(`days/${date}`); });
     Object.keys(DB.c.companies).forEach(c=>dels.push(`companies/${c}`));
     Object.keys(DB.c.quiz).forEach(q=>dels.push(`quiz/${q}`));
