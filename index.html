@@ -174,7 +174,9 @@ input,textarea{font:inherit;color:inherit}
 .box>summary .r{margin-left:auto;font-size:13px;color:var(--ink2);font-weight:600}
 .box .in{padding:0 20px 20px;border-top:1px solid var(--line);padding-top:16px}
 .home-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start}
-.home-grid .box{margin-top:14px}
+.home-grid .box,.home-cal .box{margin-top:14px}
+.home-cal .cd{min-height:74px}
+.home-cal .cd .lb{max-width:100%;white-space:normal;line-height:1.25;text-align:center}
 @media (max-width:760px){.home-grid{grid-template-columns:1fr}}
 /* review */
 .review{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -566,6 +568,8 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .wsec[open]>summary{position:sticky;top:-1px;z-index:3;background:var(--bg);margin:-14px -16px 0;padding:12px 16px;border-radius:14px 14px 0 0;box-shadow:0 1px 0 var(--line)}
 .term-in{display:grid;grid-template-columns:1fr 1.6fr auto;gap:8px;margin-top:10px}
 @media (max-width:640px){.term-in{grid-template-columns:1fr}}
+
+.cd .pin{font-style:normal;font-size:9px;margin-left:2px}
 </style>
 </head>
 <body>
@@ -613,7 +617,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 10:40';
+var BUILD='2026-12-15 10:50';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -837,20 +841,8 @@ function renderHome(){
         <button class="btn" onclick="state.date='${date}';go('kw','today')">카드 정리하기</button>
       </div>
     </details>
-
-    <details class="box" open><summary><span class="tri">▶</span><h2>복습</h2><span class="badge num">${n7+n30}</span><span class="r" onclick="event.preventDefault();go('kw','review')" style="color:var(--accent)">복습하기 →</span></summary>
-      <div class="in"><div class="review">
-        <div class="rv" style="background:var(--bg);box-shadow:none"><div class="k">7일 채점</div><div class="v num">${n7}<small>개</small></div><div class="d">내 예측이 맞았을까?</div></div>
-        <div class="rv" style="background:var(--bg);box-shadow:none"><div class="k">30일 퀴즈</div><div class="v num">${n30}<small>개</small></div><div class="d">별명만 보고 맞히기</div></div>
-      </div></div>
-    </details>
   </div>
   <div>
-    <details class="box" open><summary><span class="tri">▶</span><h2>주도 테마 캘린더</h2><span class="badge num">${decDays}일</span><span class="r" onclick="event.preventDefault();go('kw','calendar')" style="color:var(--accent)">전체 캘린더 →</span></summary>
-      <div class="in">${renderMiniCal(cy,cm)}
-        <p style="font-size:12px;color:var(--ink3);margin-top:10px">칸 글자 = 그날 1위 주도 테마 · 점 = 추가 주도 테마 · 색이 진할수록 평균 등락률 높음</p></div>
-    </details>
-
     <details class="box" open><summary><span class="tri">▶</span><h2>이번 달 TOP 3</h2><span class="r">등장 일수 순</span></summary>
       <div class="in" style="padding-top:4px"><div class="rank">${top3.map((t,i)=>`
         <div class="it"><span class="no num">${i+1}</span>
@@ -858,7 +850,19 @@ function renderHome(){
           <span class="r num">${pct(t.avgRate)}<small>${eok(t.avgValue)}</small></span></div>`).join('')}
       </div></div>
     </details>
+    <details class="box" open><summary><span class="tri">▶</span><h2>복습</h2><span class="badge num">${n7+n30}</span><span class="r" onclick="event.preventDefault();go('kw','review')" style="color:var(--accent)">복습하기 →</span></summary>
+      <div class="in"><div class="review">
+        <div class="rv" style="background:var(--bg);box-shadow:none"><div class="k">7일 채점</div><div class="v num">${n7}<small>개</small></div><div class="d">내 예측이 맞았을까?</div></div>
+        <div class="rv" style="background:var(--bg);box-shadow:none"><div class="k">30일 퀴즈</div><div class="v num">${n30}<small>개</small></div><div class="d">별명만 보고 맞히기</div></div>
+      </div></div>
+    </details>
   </div>
+  </div>
+  <div class="home-cal">
+    <details class="box" open><summary><span class="tri">▶</span><h2>주도 테마 캘린더</h2><span class="badge num">${decDays}일</span><span class="r" onclick="event.preventDefault();go('kw','calendar')" style="color:var(--accent)">전체 캘린더 →</span></summary>
+      <div class="in">${renderMiniCal(cy,cm)}
+        <p style="font-size:12px;color:var(--ink3);margin-top:10px">칸 글자 = 그날 1위 주도 테마 · 점 = 추가 주도 테마 · 색이 진할수록 평균 등락률 높음</p></div>
+    </details>
   </div>`;
 }
 function monthTop(y,m){
@@ -879,7 +883,7 @@ function renderMiniCal(y,m){
     const rec = !!(dataStore.day(key)&&!dataStore.day(key).manual&&(dataStore.stocks(key)||[]).length);
     const canFill = key<=CONFIG.today && dw!==0 && dw!==6 && !rec;
     h += `<div class="${cls}${canFill?' fill':''}${rec&&!top?' has':''}" ${rec?`onclick="openDate('${key}')"`:canFill?`onclick="openFill('${key}')" title="종목 채우기"`:''}>
-      <span class="n num">${d}</span>
+      <span class="n num">${d}${dataStore.day(key)&&dataStore.day(key).dayMemo?'<i class="pin" title="'+esc(dataStore.day(key).dayMemo)+'">📌</i>':''}</span>
       ${rec&&!top?`<span class="lb" style="background:var(--soft);color:var(--ink2)">${(dataStore.stocks(key)||[]).length}종목</span>`:''}
       ${top?`<span class="lb" style="background:${heat(top.avgRate)}22;color:${heat(top.avgRate)}">${esc(top.theme)}</span><span class="dots">${A.lead.slice(1,4).map(()=>'<i></i>').join('')}</span>`:''}
     </div>`;
@@ -1015,7 +1019,7 @@ function secHits(){
   return m;
 }
 function secSince(){ const t=new Date(CONFIG.today+'T00:00:00'); t.setDate(t.getDate()-30); return `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`; }
-function secGo(ind,theme){ Object.assign(state.sec,{ind,theme}); renderSector(); window.scrollTo({top:0,behavior:'instant'}); }
+function secGo(ind,theme,fromPop){ Object.assign(state.sec,{ind,theme}); if(!fromPop) history.pushState({view:'sector',sec:{ind,theme}},''); renderSector(); window.scrollTo({top:0,behavior:'instant'}); }
 function secOpenInd(i){ secGo(dictInds(getDict())[i],null); }
 function secOpenTheme(i){ const x=getDict()[i]; secGo(x.industry,x.theme); }
 /* ---- 공통 도우미 ---- */
@@ -1508,8 +1512,15 @@ function secEditDict(){ Object.assign(state.dict,{ind:state.sec.ind,q:'',box:tru
    시트 (회사 팝업 / 날짜 상세)
    ========================================================= */
 function openSheet(html){ const s=document.getElementById('sheet'), was=s.classList.contains('on'); s.innerHTML='<div class="grab"></div><button class="x" onclick="closeSheet()">✕</button>'+html+'<div class="sheet-nav"><button onclick="this.closest(\'#sheet\').scrollTo({top:0,behavior:\'smooth\'})" aria-label="맨 위로">▲</button><button onclick="const s=this.closest(\'#sheet\');s.scrollTo({top:s.scrollHeight,behavior:\'smooth\'})" aria-label="맨 아래로">▼</button></div>'; s.scrollTop=0; s.classList.add('on'); document.getElementById('dim').classList.add('on'); if(!was) history.pushState({sheet:1},''); }
-function closeSheet(fromPop){ document.getElementById('sheet').classList.remove('on'); document.getElementById('dim').classList.remove('on'); if(!fromPop && history.state&&history.state.sheet) history.back(); }
-window.addEventListener('popstate',()=>{ if(document.getElementById('sheet').classList.contains('on')) closeSheet(true); });
+function closeSheet(fromPop){ document.getElementById('sheet').classList.remove('on'); document.getElementById('dim').classList.remove('on'); if(!fromPop && history.state&&history.state.sheet){ _popSkip=true; history.back(); } }
+let _popSkip=false;
+window.addEventListener('popstate',e=>{
+  if(document.getElementById('sheet').classList.contains('on')){ closeSheet(true); return; }
+  if(_popSkip){ _popSkip=false; return; }
+  const st=e.state; if(!st||!st.view) return;
+  if(st.view==='sector'&&st.sec){ state.sec.ind=st.sec.ind; state.sec.theme=st.sec.theme; }
+  go(st.view, st.sub, true);
+});
 document.getElementById('dim').onclick=()=>closeSheet();
 
 function openCompany(code,nm){
@@ -1543,6 +1554,17 @@ function openCompany(code,nm){
     ${wiki}
     <div class="foot-links"><a href="https://dart.fss.or.kr/" target="_blank" rel="noopener">DART 원문 ↗</a></div>`);
 }
+function dayMemoBox(key){
+  const d=dataStore.day(key), m=d&&d.dayMemo||'';
+  return `<div class="sec-label">📌 이 날 메모</div><textarea class="memo-ta" rows="2" style="field-sizing:content" placeholder="예: 전날 미국장 쇼크로 패닉셀, FOMC, 옵션만기…" onchange="dayMemoSave('${key}',this.value)">${esc(m)}</textarea>`;
+}
+function dayMemoSave(key,v){
+  if(!isCloud()){ toast('로그인해야 저장돼요'); return; }
+  v=v.trim(); let d=DB.c.days[key];
+  if(!d){ d={...dayDoc({date:key, manual:true}), stocks:[]}; DB.c.days[key]=d; cloudWrite([{p:`days/${key}`, d:{...dayDoc(d), dayMemo:v}}]); }
+  else cloudWrite([{p:`days/${key}`, d:{dayMemo:v}, merge:true}]);
+  d.dayMemo=v; toast(v?'메모를 저장했어요':'메모를 지웠어요'); if(state.view==='home') renderHome(); else rerender();
+}
 function openDate(key){
   const A = analyze(key);
   openSheet(`<div class="ph"><h2 class="num">${fmtDate(key)}<small>${dowOf(key)}요일</small></h2><div class="bs">급등 ${A.stocks.length}종목</div></div>
@@ -1550,6 +1572,7 @@ function openDate(key){
     <div class="rank">${[...A.lead,...A.strong].map(g=>`<div class="it" style="grid-template-columns:auto 1fr auto;gap:10px">
       <span class="tag ${g.type}" style="font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px">${g.type==='lead'?'주도':'산업'}</span>
       <span class="t">${esc(g.theme)}<small class="num">${g.count}종목 · 평균 ${eok(g.avgValue)}</small></span><span class="r num">${pct(g.avgRate)}</span></div>`).join('')}</div>
+    ${dayMemoBox(key)}
     ${reasonPanel(key)}
     <button class="btn" onclick="closeSheet();state.date='${key}';go('kw','today')">이 날 카드 보기</button>`); reqResume('r_'+key);
 }
@@ -1566,7 +1589,8 @@ function saveCard(code){
 }
 function moveDay(d){ const k=dataStore.dayKeys().filter(k=>!dataStore.day(k).manual); const i=k.indexOf(state.date)+d; if(k[i]){ state.date=k[i]; state.open.clear(); renderToday(); } }
 function setSort(s){ state.sort=s; renderToday(); }
-function go(v,sub){
+function go(v,sub,fromPop){
+  if(!fromPop&&!(history.state&&history.state.sheet)){ const cur={view:v,sub:sub||state.sub,sec:v==='sector'?{ind:state.sec.ind,theme:state.sec.theme}:null}; if(!history.state||history.state.view!==v) history.pushState(cur,''); else history.replaceState(cur,''); }
   state.view=v; if(sub) state.sub=sub;
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -1806,6 +1830,7 @@ function openFill(key){
   if(!isCloud()){ toast('로그인해야 채울 수 있어요'); return; }
   _fill={key,pick:null};
   openSheet(`<div class="ph"><h2 class="num">${fmtDate(key)}<small>${dowOf(key)}요일</small></h2><div class="bs">이 날 급등 종목 채우기</div></div>
+    ${dayMemoBox(key)}
     <div class="sec-label">① 순위표 붙여넣기 · 엑셀 첨부</div>
     <div class="note">HTS 등락률 순위표를 머리줄(순위·종목코드·종목명·등락률·거래대금…)째로 복사해 붙여넣으세요. 등락률 ${CONFIG.minRate}% 이상 · 거래대금 ${Math.round(CONFIG.minValue/100)}억 이상만 골라 저장합니다(거래대금은 백만 원 단위로 읽어요). 토큰은 쓰지 않아요.</div>
     <textarea class="memo-ta" id="fillTxt" rows="6" style="margin-top:10px" placeholder="여기에 붙여넣기"></textarea>
@@ -1840,7 +1865,7 @@ function fillShow(r){
 function fillSave(){
   const {key,pick}=_fill||{}; if(!pick||!pick.length||!isCloud()) return;
   const ops=[]; let day=DB.c.days[key];
-  if(!day||day.manual){ day={...dayDoc({date:key}), stocks:[]}; DB.c.days[key]=day; ops.push({p:`days/${key}`, d:dayDoc(day)}); }
+  if(!day||day.manual){ day={...dayDoc({date:key, dayMemo:day&&day.dayMemo}), stocks:[]}; DB.c.days[key]=day; ops.push({p:`days/${key}`, d:dayDoc(day)}); }
   pick.forEach(s=>{ const theme=matchTheme([s.name]), base={...s, industry:'', theme:theme||'', themeStatus:theme?'ok':'review', reason:[], keywords:[], source:'paste'};
     const i=day.stocks.findIndex(x=>x.code===s.code);
     if(i>=0){ day.stocks[i]={...day.stocks[i], changeRate:s.changeRate, tradingValue:s.tradingValue}; ops.push({p:`days/${key}/stocks/${s.code}`, d:{changeRate:s.changeRate, tradingValue:s.tradingValue}, merge:true}); }
@@ -2534,7 +2559,7 @@ function themeFixSave(){
 
 bootFromSnapshot();
 loadConfig();
-state.date=latestDate()||state.date; fixDate(); document.getElementById('verLine').textContent='키워드 노트 · 버전 '+BUILD; setTimeout(hdrUpd,0);
+state.date=latestDate()||state.date; fixDate(); history.replaceState({view:'home',sub:state.sub,sec:null},''); document.getElementById('verLine').textContent='키워드 노트 · 버전 '+BUILD; setTimeout(hdrUpd,0);
 renderHome();
 syncUI();
 updateFixCount();
