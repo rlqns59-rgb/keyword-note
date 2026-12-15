@@ -670,6 +670,9 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 
 .rs-toc a.sub{padding-left:22px;font-size:12px;border-left-color:transparent}
 .rs-h4{scroll-margin-top:80px}
+
+.rs-tb{position:fixed;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(960px,calc(100vw - 24px));margin:0;z-index:40;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.rs-editing{margin-bottom:90px}
 </style>
 </head>
 <body>
@@ -720,7 +723,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 13:11';
+var BUILD='2026-12-15 13:12';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1635,7 +1638,7 @@ function rsInlineEdit(id,i){
     <span class="sp"></span>
     <button onclick="rsInlineDel(this)">삭제</button><button onclick="rsInlineCancel()">취소</button><button class="pri" onclick="rsInlineSave()">저장</button></div>`);
   body.onpaste=e=>{ const f=[...(e.clipboardData?.files||[])]; if(f.length){ e.preventDefault(); rsImgInline(f); } };
-  body.focus(); document.getElementById('rsTb').scrollIntoView({block:'nearest',behavior:'smooth'});
+  body.focus();
 }
 function rsFigTools(fig){
   fig.contentEditable='false'; const cap=fig.querySelector('figcaption'); if(cap){ cap.contentEditable='true'; cap.dataset.ph='그림 설명 (선택)'; }
@@ -1652,6 +1655,17 @@ function rsRed(){
   if(n&&n.closest('.rs-r,font[color]')){ document.execCommand('removeFormat'); return; }   // 이미 빨강이면 해제
   document.execCommand('styleWithCSS',false,false); document.execCommand('foreColor',false,'#e03131');
 }
+/* 편집 중: 바깥을 누르면 자동 저장, Ctrl+S 저장, Esc 취소 */
+document.addEventListener('mousedown',e=>{
+  if(!_rsEd) return; const t=e.target;
+  if(t.closest('.rs-editing,#rsTb,#sheet,#zoom,.toast,#toast')) return;
+  const h=t.closest('.aw-h2'); if(h&&+h.dataset.b===_rsEd.i&&t.closest('.rs-ht')) return;
+  rsInlineSave(); toast('자동 저장했어요');
+},true);
+document.addEventListener('keydown',e=>{
+  if(!_rsEd) return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); rsInlineSave(); }
+});
 function rsTblRow(){
   const sel=getSelection(), n=sel.anchorNode&&(sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentNode), tr=n&&n.closest('.rs-editing tr');
   if(!tr){ toast('줄을 넣을 표 칸을 먼저 눌러 주세요'); return; }
