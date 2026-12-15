@@ -557,6 +557,9 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .nv{font-size:11px;font-weight:700;color:#03A94D;text-decoration:none;margin-left:4px}
 .edm{font-size:11px;color:var(--accent);font-weight:600;margin-left:4px}
 .pc h4 .pen{margin-left:auto}
+
+.cd.today{background:var(--paper)!important}
+.stopbtn{height:28px;padding:0 12px;margin-left:8px;border-radius:8px;background:var(--up);color:#fff;font-size:12px;font-weight:700;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -604,7 +607,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 10:26';
+var BUILD='2026-12-15 10:30';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -867,9 +870,11 @@ function renderMiniCal(y,m){
     const key = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, dw=(first+d-1)%7;
     const A = dataStore.day(key)? analyze(key) : null, top = A&&A.lead[0];
     const cls = ['cd', top?'has':'', key===CONFIG.today?'today':'', (dw===0||dw===6)?'wk':''].join(' ');
-    const canFill = key<=CONFIG.today && dw!==0 && dw!==6 && !(top&&!dataStore.day(key).manual);
-    h += `<div class="${cls}${canFill?' fill':''}" ${top&&!dataStore.day(key).manual?`onclick="openDate('${key}')"`:canFill?`onclick="openFill('${key}')" title="종목 채우기"`:''}>
+    const rec = !!(dataStore.day(key)&&!dataStore.day(key).manual&&(dataStore.stocks(key)||[]).length);
+    const canFill = key<=CONFIG.today && dw!==0 && dw!==6 && !rec;
+    h += `<div class="${cls}${canFill?' fill':''}${rec&&!top?' has':''}" ${rec?`onclick="openDate('${key}')"`:canFill?`onclick="openFill('${key}')" title="종목 채우기"`:''}>
       <span class="n num">${d}</span>
+      ${rec&&!top?`<span class="lb" style="background:var(--soft);color:var(--ink2)">${(dataStore.stocks(key)||[]).length}종목</span>`:''}
       ${top?`<span class="lb" style="background:${heat(top.avgRate)}22;color:${heat(top.avgRate)}">${esc(top.theme)}</span><span class="dots">${A.lead.slice(1,4).map(()=>'<i></i>').join('')}</span>`:''}
     </div>`;
   }
@@ -1315,8 +1320,8 @@ function reqText(id){
   const s=Math.floor((Date.now()-r.t0)/1000), el=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
   if(r.st==='error') return `<span style="color:var(--up)">⚠ 실패 — ${esc(r.err)} · 버튼을 다시 누르면 다시 시도해요</span>`;
   if(r.st==='done') return '✓ 완료했어요';
-  if(r.st==='run') return `⏳ 노트북에서 처리 중${r.prog?' · '+esc(r.prog):''}… ${el} 경과 <button class="lnk" onclick="reqCancel('${id}')">중지</button>`;
-  const stop=` <button class="lnk" onclick="reqCancel('${id}')">중지</button>`;
+  if(r.st==='run') return `⏳ 노트북에서 처리 중${r.prog?' · '+esc(r.prog):''}… ${el} 경과 <button class="stopbtn" onclick="reqCancel('${id}')">■ 중지</button>`;
+  const stop=` <button class="stopbtn" onclick="reqCancel('${id}')">■ 중지</button>`;
   return (s>120? `⏳ ${el} 째 대기 중 — 노트북이 꺼져 있거나 자동 처리가 아직 켜져 있지 않아요. 노트북에서 처리되면 바로 바뀝니다.` : `⏳ 요청 보냄 · 노트북 응답 기다리는 중 ${el}`)+stop;
 }
 setInterval(()=>{ for(const id in REQ){ const e=document.getElementById('req-'+id); if(e) e.innerHTML=reqText(id); } },1000);
@@ -1475,7 +1480,7 @@ function renderCalendar(){
     const key = `${pre}-${String(d).padStart(2,'0')}`, A = dataStore.day(key)?analyze(key):null;
     const lead = A?A.lead:[];
     const cls = ['bc', lead.length?'has':'', key===state.cal.sel?'sel':'', key===CONFIG.today?'today':''].join(' ');
-    const dw2=new Date(key+'T00:00:00').getDay(), canFill=!lead.length&&key<=CONFIG.today&&dw2!==0&&dw2!==6;
+    const dw2=new Date(key+'T00:00:00').getDay(), canFill=!lead.length&&!(dataStore.day(key)&&!dataStore.day(key).manual&&(dataStore.stocks(key)||[]).length)&&key<=CONFIG.today&&dw2!==0&&dw2!==6;
     h += `<div class="${cls}${canFill?' fill':''}" ${lead.length?`onclick="state.cal.sel='${key}';renderCalendar()"`:canFill?`onclick="openFill('${key}')" title="종목 채우기"`:''}>
       <span class="n num">${d}</span>
       ${lead.slice(0,2).map(l=>`<span class="chip" style="background:${heat(l.avgRate)}22;color:${heat(l.avgRate)}">${esc(l.theme)} ${l.count}</span>`).join('')}
