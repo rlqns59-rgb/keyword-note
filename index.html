@@ -673,6 +673,15 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 
 .rs-tb{position:fixed;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(960px,calc(100vw - 24px));margin:0;z-index:40;box-shadow:0 8px 28px rgba(0,0,0,.18)}
 .rs-editing{margin-bottom:90px}
+
+.leadrow.clk,.rank .it.clk{cursor:pointer;border-radius:10px}
+.leadrow.clk:hover,.rank .it.clk:hover{background:var(--soft)}
+.rank .it .cos{display:block;font-size:12px;color:var(--ink2);margin-top:2px;white-space:normal}.rank .it .cos b{color:var(--up)}
+.hs-list{display:flex;flex-direction:column;gap:6px}
+.hs-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;padding:10px 12px;border-radius:12px;background:var(--soft);width:100%}
+.hs-row:hover{outline:1px solid var(--line)}
+.hs-row .nm{font-weight:700}.hs-row .nm small{display:block;font-weight:500;font-size:12px;color:var(--ink3)}
+.hs-row .rt{font-weight:700;color:var(--up)}.hs-row .rs{grid-column:1/-1;font-size:13px;color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -723,7 +732,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 13:12';
+var BUILD='2026-12-15 17:27';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -933,8 +942,8 @@ function renderHomeCore(){
     <details class="box" open><summary><span class="tri">▶</span><h2>오늘의 테마</h2><span class="badge num">${groups.length}</span><span class="r">평균 등락률</span></summary>
       <div class="in">
         <div class="leadlist" style="margin-top:0">
-          ${groups.map(g=>`
-            <div class="leadrow">
+          ${groups.map((g,gi)=>`
+            <div class="leadrow clk" role="button" title="어떤 종목인지 보기" onclick="homeThemeSheet('${date}',${gi})">
               <span class="tag ${g.type}">${g.type==='lead'?'주도':'산업'}</span>
               <span class="nm">${esc(g.theme)}<small class="num">${g.count}종목 · ${eok(g.avgValue)}</small></span>
               <span class="rt num">${pct(g.avgRate)}</span>
@@ -953,8 +962,8 @@ function renderHomeCore(){
   <div>
     <details class="box" open><summary><span class="tri">▶</span><h2>이번 달 TOP 3</h2><span class="r">등장 일수 순</span></summary>
       <div class="in" style="padding-top:4px"><div class="rank">${top3.map((t,i)=>`
-        <div class="it"><span class="no num">${i+1}</span>
-          <span class="t">${esc(t.theme)}<small class="num">${t.days}일 등장 · 누적 ${t.count}종목</small></span>
+        <div class="it clk" role="button" title="이번 달 이 테마 종목 보기" onclick="homeTopSheet(${cy},${cm},${i})"><span class="no num">${i+1}</span>
+          <span class="t">${esc(t.theme)}<small class="num">${t.days}일 등장 · 누적 ${t.count}종목</small>${t.cos.length?`<small class="cos">${t.cos[0].n>1?'자주 나온 종목':'주요 종목'} · ${t.cos.slice(0,3).map(c=>`${esc(c.name)}${c.n>1?` <b class="num">${c.n}회</b>`:''}`).join(', ')}</small>`:''}</span>
           <span class="r num">${pct(t.avgRate)}<small>${eok(t.avgValue)}</small></span></div>`).join('')}
       </div></div>
     </details>
@@ -973,12 +982,27 @@ function renderHomeCore(){
     </details>
   </div>`;
 }
+/* ---- 홈: 테마 눌러 종목 보기 ---- */
+function homeStockRows(L){
+  return `<div class="hs-list">${L.map(x=>`<button class="hs-row" onclick="openCompany('${x.code}','${jsq(x.name)}')"><span class="nm">${esc(x.name)}${x.sub?`<small>${x.sub}</small>`:''}</span><span class="rt num up">${x.rate}</span>${x.reason?`<span class="rs">${esc(x.reason)}</span>`:''}</button>`).join('')}</div>`;
+}
+function homeThemeSheet(date,gi){
+  const A=analyze(date), g=[...A.lead,...A.strong][gi]; if(!g) return;
+  const L=(g.type==='strong'&&g.rest?g.items:g.items||[]).map(x=>({code:x.code,name:x.name,rate:pct(x.changeRate),sub:`${esc(x.theme||'')} · ${eok(x.tradingValue||0)}`,reason:(x.reason||[])[0]||''}));
+  openSheet(`<h2 style="margin:6px 0 2px">${esc(g.theme)}</h2><div class="ds" style="margin-bottom:10px">${fmtDate(date).slice(5)} (${dowOf(date)}) · ${g.type==='lead'?'주도 테마':'강세 산업'} · ${g.count}종목 · 평균 ${pct(g.avgRate)}</div>${L.length?homeStockRows(L):'<div class="placeholder">종목 정보가 없어요 (직접 입력한 날)</div>'}<div class="ds" style="margin-top:10px">종목을 누르면 회사 카드가 열려요</div>`);
+}
+function homeTopSheet(y,m,i){
+  const t=monthTop(y,m)[i]; if(!t) return;
+  const L=t.cos.map(c=>({code:c.code,name:c.name,rate:pct(Math.max(...c.rates)),sub:`${c.n}회 · ${c.dates.map(d=>d.slice(5).replace('-','/')).join(', ')}`}));
+  openSheet(`<h2 style="margin:6px 0 2px">${esc(t.theme)}</h2><div class="ds" style="margin-bottom:10px">${m+1}월 · ${t.days}일 등장 · 누적 ${t.count}종목 · 많이 나온 순 (등락률은 그중 최고)</div>${L.length?homeStockRows(L):'<div class="placeholder">종목 정보가 없어요 (직접 입력한 날)</div>'}`);
+}
 function monthTop(y,m){
   const pre = `${y}-${String(m+1).padStart(2,'0')}`, agg = {};
   dataStore.dayKeys().filter(k=>k.startsWith(pre)).forEach(k=>{
-    analyze(k).lead.forEach(l=>{ const a=agg[l.theme]=agg[l.theme]||{theme:l.theme,days:0,count:0,rates:[],vals:[]}; a.days++; a.count+=l.count; a.rates.push(l.avgRate); a.vals.push(l.avgValue); });
+    analyze(k).lead.forEach(l=>{ const a=agg[l.theme]=agg[l.theme]||{theme:l.theme,days:0,count:0,rates:[],vals:[],co:{}}; a.days++; a.count+=l.count; a.rates.push(l.avgRate); a.vals.push(l.avgValue);
+      (l.items||[]).forEach(x=>{ const c=a.co[x.code]=a.co[x.code]||{code:x.code,name:x.name,n:0,dates:[],rates:[]}; c.n++; c.dates.push(k); c.rates.push(x.changeRate); }); });
   });
-  return Object.values(agg).map(a=>({...a,avgRate:avg(a.rates),avgValue:avg(a.vals)})).sort((a,b)=>b.days-a.days||b.avgRate-a.avgRate);
+  return Object.values(agg).map(a=>({...a,avgRate:avg(a.rates),avgValue:avg(a.vals),cos:Object.values(a.co).sort((x,y)=>y.n-x.n||Math.max(...y.rates)-Math.max(...x.rates))})).sort((a,b)=>b.days-a.days||b.avgRate-a.avgRate);
 }
 function renderMiniCal(y,m){
   const first = new Date(y,m,1).getDay(), last = new Date(y,m+1,0).getDate();
