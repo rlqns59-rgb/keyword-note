@@ -446,6 +446,77 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
 .chips button small{color:var(--ink3);font-weight:500;margin-right:3px}
 .selall{font-size:13px;color:var(--accent);font-weight:700}
 .memo-ta{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);font-size:14px;resize:none;min-height:44px}
+
+/* 섹터 · 앤트위키 스타일 */
+.crumb{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.aw-h1{font-size:30px;font-weight:800;letter-spacing:-.04em;line-height:1.25;margin-top:16px}
+.aw-sub{font-size:16px;font-weight:700;margin-top:8px;line-height:1.5}
+.ed{cursor:text;border-radius:6px}
+.ed:hover{background:var(--soft)}
+.ed .ph{color:var(--ink3);font-weight:500}
+.pen{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:4px;border-radius:6px;color:var(--ink3);font-size:12px;font-weight:400;vertical-align:middle}
+.ed:hover .pen,.one:hover .pen{color:var(--ink);background:var(--paper)}
+.aw-stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.aw-stats>div{padding:14px 16px;border-left:1px solid var(--line)}
+.aw-stats>div:first-child{border-left:0;padding-left:0}
+.aw-stats .k{font-size:12px;color:var(--ink3);font-weight:600}
+.aw-stats .v{font-size:21px;font-weight:800;margin-top:6px;letter-spacing:-.02em}
+.aw-stats .v .rt{font-weight:800}
+.aw-stats .v small{font-size:12px;color:var(--ink3);font-weight:500;margin-left:6px}
+.aw-stats .d{font-size:11px;color:var(--ink3);margin-top:2px}
+@media (max-width:640px){.aw-stats{grid-template-columns:1fr 1fr}.aw-stats>div:nth-child(3){border-left:0;padding-left:0}.aw-stats>div:nth-child(n+3){border-top:1px solid var(--line)}}
+.aw-h2{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:19px;font-weight:800;letter-spacing:-.03em;margin-top:34px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.aw-h2 .no{color:#C2410C}
+.aw-h2 small{font-size:13px;color:var(--ink3);font-weight:500}
+.aw-h2 .act{margin-left:auto;display:flex;gap:6px}
+.aw-btn{height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:12px;font-weight:700;color:var(--ink2);text-decoration:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}
+.aw-btn.pri{background:#EA6A1E;border-color:#EA6A1E;color:#fff}
+.aw-body{font-size:14.5px;line-height:1.8;margin-top:10px;white-space:pre-wrap;word-break:keep-all}
+.wk-date{font-size:12px;color:var(--ink3);margin-top:10px}
+.more>summary{list-style:none;cursor:pointer}.more>summary::-webkit-details-marker{display:none}
+.more>summary .lnk{display:inline-block;margin-top:6px}.more[open]>summary{display:none}
+.aw-card{padding:4px 14px;margin-top:12px}
+.aw-tbl{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+.aw-tbl th{font-size:12px;color:var(--ink3);font-weight:600;text-align:right;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+.aw-tbl th.l,.aw-tbl td.l{text-align:left}
+.aw-tbl td{padding:13px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+.aw-tbl tr:last-child td{border-bottom:0}
+.aw-tbl tr.rw{cursor:pointer}.aw-tbl tr.rw:hover td{background:var(--soft)}
+.aw-tbl .n{color:var(--ink3);width:30px;text-align:center;font-size:13px}
+.aw-tbl .nm{font-weight:700;font-size:15px;letter-spacing:-.02em}
+.aw-tbl .nm i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle}
+.aw-tbl .ds{font-size:12px;color:var(--ink3);font-weight:500;margin-top:3px}
+.aw-tbl .rt{font-size:15px}
+.bar{display:inline-block;width:46px;height:20px;background:var(--soft);border-radius:4px;position:relative;vertical-align:middle;margin-right:10px}
+.bar::after{content:"";position:absolute;left:50%;top:2px;bottom:2px;width:1px;background:var(--ink3)}
+.bar>b{position:absolute;top:3px;bottom:3px;border-radius:2px}
+@media (max-width:640px){.aw-tbl .bar,.aw-tbl .hm{display:none}.aw-tbl td,.aw-tbl th{padding-left:5px;padding-right:5px}}
+.sec-sum{display:block!important}
+.sec-sum .t1{display:flex;align-items:center;gap:8px}
+.sec-sum .t1 h2{font-size:20px}
+.sec-sum .t2{font-size:14px;color:var(--ink2);margin-top:6px;padding-left:18px}
+.sec-sum .t3{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-top:8px;padding-left:18px}
+.sec-sum .t3 b{color:var(--ink)}
+.req{font-size:12.5px;color:var(--ink2);margin-top:8px}.req:empty{display:none}
+.mm{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.mm .dt{font-size:12px;color:var(--ink3)}
+.mm .tx{white-space:pre-wrap;font-size:14px;line-height:1.7;margin-top:4px}
+.mm .ops{display:flex;gap:4px;align-items:flex-start}
+.star{font-size:17px;color:var(--ink3);cursor:pointer;line-height:1}.star.on{color:#E8A317}
+b.star{font-size:12px}
+.mdel{font-size:12px;color:var(--ink3);cursor:pointer;padding:2px 6px;border-radius:6px}.mdel.arm{color:#fff;background:var(--up)}
+.memo-in{margin-top:12px}
+.memo-in .row{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:8px;font-size:13px}
+.heart{font-size:19px;color:var(--ink3);cursor:pointer;line-height:1;vertical-align:middle;padding:2px 4px}.heart.on{color:var(--up)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
+.facts>div{background:var(--paper);padding:10px 12px;font-size:13px}
+.facts span{display:block;font-size:11px;color:var(--ink3)}
+.facts b{font-weight:700}
+.wsec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.wsec>summary::-webkit-details-marker{display:none}
+.wsec>summary h4{margin:0}.wsec[open] .tri{transform:rotate(90deg)}.wsec .tri{font-size:10px;color:var(--ink3);transition:transform .2s}
+.wsec .aw-body{font-size:13.5px}
+.cw-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -458,7 +529,7 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
   <button data-v="home" class="on">홈</button>
   <button data-v="kw">키워드</button>
   <button data-v="sector">섹터</button>
-  <button data-v="watch">관심종목<small>준비중</small></button>
+  <button data-v="watch">관심종목</button>
   <button data-v="set">설정</button>
 </nav></div></div>
 
@@ -492,7 +563,7 @@ html[data-tone="B"] .card,html[data-tone="B"] .box,html[data-tone="B"] .list,htm
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', channels:['',''] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 09:47';
+var BUILD='2026-12-15 10:09';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -875,12 +946,13 @@ function secUrlSave(v){ v=v.trim(); if(v&&!/^https?:\/\//.test(v)){ toast('https
 function indDesc(n){ const x=dataStore.secNotes()[secKey('ind',n)]; return x&&x.desc!=null? x.desc : (IND_DESC[n]||''); }
 function secNoteSet(type,name,patch){   // 메모·설명을 한 문서에 함께 저장
   const k=secKey(type,name), o={...(dataStore.secNotes()[k]||{}), type, name, ...patch, updatedAt:new Date(Date.now()+9*36e5).toISOString().replace('Z','+09:00')};
-  dataStore.setSecNote(k, (o.memo||o.desc!=null||o.url)? o : null);
+  const keep=['memo','desc','url','memos','wiki','items','one'].some(f=>{ const v=o[f]; return Array.isArray(v)? v.length : v!=null&&v!==''; });
+  dataStore.setSecNote(k, keep? o : null);
 }
 function secDescSave(v){ const n=state.sec.ind; v=v.replace(/\s+/g,' ').trim(); secNoteSet('ind',n,{desc:v===(IND_DESC[n]||'')?null:v}); toast('저장했어요'); }
 function secNoteMove(type,from,to){
   const m=dataStore.secNotes(), a=m[secKey(type,from)], b=m[secKey(type,to)]; if(!a||secKey(type,from)===secKey(type,to)) return;
-  dataStore.setSecNote(secKey(type,to),{...(b||{}),...a, name:to, memo:[b&&b.memo,a.memo].filter(Boolean).join('\n')}); dataStore.setSecNote(secKey(type,from),null);
+  dataStore.setSecNote(secKey(type,to),{...(b||{}),...a, name:to, memos:[...((b&&b.memos)||[]),...(a.memos||[])], memo:[b&&b.memo,a.memo].filter(Boolean).join('\n')||null, wiki:a.wiki||(b&&b.wiki)||null}); dataStore.setSecNote(secKey(type,from),null);
 }
 /* 테마별 급등 기록 (최신순) */
 function secHits(){
@@ -892,15 +964,196 @@ function secSince(){ const t=new Date(CONFIG.today+'T00:00:00'); t.setDate(t.get
 function secGo(ind,theme){ Object.assign(state.sec,{ind,theme}); renderSector(); window.scrollTo({top:0,behavior:'instant'}); }
 function secOpenInd(i){ secGo(dictInds(getDict())[i],null); }
 function secOpenTheme(i){ const x=getDict()[i]; secGo(x.industry,x.theme); }
-function secMemo(type,name){
-  const n=dataStore.secNotes()[secKey(type,name)];
-  return `<div class="card" style="margin-top:14px"><div class="blk" style="margin-top:0"><div class="lbl">📝 공부 메모${n&&n.updatedAt?`<span class="num" style="font-weight:500">${esc(n.updatedAt.slice(5,10).replace('-','/'))} 저장</span>`:''}</div>
-    <textarea class="memo-ta" rows="4" style="field-sizing:content" placeholder="이 ${type==='ind'?'산업':'테마'}에 대해 공부한 내용을 적어 보세요" onchange="secMemoSave('${type}',this.value)">${esc(n?n.memo:'')}</textarea></div></div>`;
+/* ---- 공통 도우미 ---- */
+const jsq = s => esc(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));   // onclick='…' 안에 넣는 문자열
+const nowKst = () => new Date(Date.now()+9*36e5).toISOString().replace('Z','+09:00');
+const fmtT = t => t? String(t).slice(0,16).replace('T',' ') : '';
+const sgn1 = v => `<b class="rt" style="color:${v>0?'var(--up)':v<0?'var(--down)':'var(--ink3)'}">${v>0?'+':''}${v.toFixed(1)}%</b>`;
+const bar = v => `<span class="bar"><b style="${v>=0?'left:50%;background:var(--up)':'right:50%;background:var(--down)'};width:${Math.min(Math.abs(v)/6*50,50)}%"></b></span>`;
+function qLabel(){ const Q=isCloud()&&DB.c.quotes; return Q&&Q.at? `${Q.at.slice(5,10).replace('-','/')} ${Q.at.slice(11,16)} 시세 기준` : ''; }
+function statOf(codes){
+  const u=[...new Set(codes)], q=u.map(quote).filter(Boolean), cap=q.reduce((a,x)=>a+x[2],0);
+  return {n:u.length, qn:q.length, cap, rate: q.reduce((a,x)=>a+x[1]*x[2],0)/(cap||1)};
 }
-function secMemoSave(type,v){
-  const name=type==='ind'?state.sec.ind:state.sec.theme, memo=v.trim();
-  secNoteSet(type,name,{memo}); toast(memo?'저장했어요':'메모를 비웠어요');
+function tstkOf(t){ return isCloud()&&DB.c.tstk? DB.c.tstk[secKey('theme',t)] : null; }
+function themeStat(t){ const ts=tstkOf(t); return ts&&ts.stocks? statOf(ts.stocks.map(s=>s.code)) : null; }
+function awStats(cells){ return `<div class="aw-stats">${cells.map(([k,v,d])=>`<div><div class="k">${k}</div><div class="v num">${v}</div>${d?`<div class="d">${d}</div>`:''}</div>`).join('')}</div>`; }
+function editSpan(kind,keyJs,text,ph){
+  return `<span data-edit class="ed" title="눌러서 수정" onclick="event.preventDefault();event.stopPropagation();secEditStart(this,'${kind}',${keyJs})">${text?esc(text):`<span class="ph">${ph||'한 줄 설명 쓰기'}</span>`}<span class="pen">✎</span></span>`;
 }
+
+/* ---- 한 줄 설명 바로 수정 ---- */
+let _edit=null;
+function secEditStart(el,kind,key){
+  const box=el.closest('[data-edit]'); if(!box||box.querySelector('input')) return;
+  const cur=kind==='ind'? indDesc(key) : (getDict()[key].desc||''); _edit={kind,key};
+  box.innerHTML=`<input class="inp" style="height:36px;font-size:14px;min-width:min(420px,70vw)" value="${esc(cur)}" onclick="event.preventDefault();event.stopPropagation()" onkeydown="event.stopPropagation();if(event.key==='Enter'&&!event.isComposing)this.blur();if(event.key==='Escape'){_edit=null;renderSector();}" onblur="secEditSave(this)">`;
+  const i=box.querySelector('input'); i.focus(); i.select();
+}
+function secEditSave(el){
+  if(!_edit) return; const {kind,key}=_edit; _edit=null;
+  const v=el.value.replace(/\s+/g,' ').trim();
+  if(kind==='ind'){ if(v!==indDesc(key)){ secNoteSet('ind',key,{desc:v===(IND_DESC[key]||'')?null:v}); toast('저장했어요'); } }
+  else { const d=getDict(); if((d[key].desc||'')!==v){ d[key].desc=v; dictSave(d); toast('저장했어요'); } }
+  renderSector();
+}
+
+/* ---- 공부 메모 (댓글처럼 쌓임 · 중요 표시) ---- */
+function memosOf(type,name){
+  const n=dataStore.secNotes()[secKey(type,name)]; if(!n) return [];
+  const a=(n.memos||[]).slice(); if(n.memo) a.unshift({id:'old',t:n.updatedAt||'',text:n.memo,star:false}); return a;
+}
+function memoPut(type,name,list){ secNoteSet(type,name,{memos:list,memo:null}); }
+function secMemo(type,name,no){
+  const all=memosOf(type,name), only=state.sec.star, L=only?all.filter(m=>m.star):all, a=`'${type}','${jsq(name)}'`;
+  return `<div class="aw-h2">${no?`<span class="no">${no}.</span>`:''}공부 메모 <small class="num">${all.length?`(${all.length})`:''}</small><span class="act"><button class="aw-btn${only?' pri':''}" onclick="state.sec.star=!state.sec.star;renderSector()">⭐ 중요만</button></span></div>
+    <div>${L.map(m=>`<div class="mm"><div><div class="dt num">${esc(fmtT(m.t))}${m.star?' · <b class="star on">★ 중요</b>':''}</div><div class="tx">${esc(m.text)}</div></div>
+      <div class="ops"><span class="star${m.star?' on':''}" role="button" title="중요 표시" onclick="memoStar(${a},'${m.id}')">${m.star?'★':'☆'}</span><span class="mdel" role="button" title="삭제" onclick="memoDel(this,${a},'${m.id}')">✕</span></div></div>`).join('')
+      ||`<div class="placeholder" style="margin-top:12px">${only?'중요 표시한 메모가 없어요.':'아직 메모가 없어요. 아래에 적고 남기기를 누르세요.'}</div>`}</div>
+    <div class="memo-in"><textarea class="memo-ta" id="memoIn" rows="2" style="field-sizing:content" placeholder="공부한 내용을 남겨 보세요"></textarea>
+      <div class="row"><label><input type="checkbox" id="memoStarIn"> ⭐ 중요</label><button class="smallbtn" onclick="memoAdd(${a})">남기기</button></div></div>`;
+}
+function memoAdd(type,name){
+  const t=document.getElementById('memoIn'), text=t.value.trim(); if(!text){ toast('메모를 적어 주세요'); return; }
+  memoPut(type,name,[...memosOf(type,name),{id:Date.now().toString(36),t:nowKst(),text,star:document.getElementById('memoStarIn').checked}]);
+  toast('남겼어요'); renderSector();
+}
+function memoStar(type,name,id){ memoPut(type,name,memosOf(type,name).map(m=>m.id===id?{...m,star:!m.star}:m)); renderSector(); }
+function memoDel(el,type,name,id){
+  if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='삭제?'; el.classList.add('arm'); setTimeout(()=>{ if(el.isConnected){ delete el.dataset.arm; el.textContent='✕'; el.classList.remove('arm'); } },3000); return; }
+  memoPut(type,name,memosOf(type,name).filter(m=>m.id!==id)); toast('지웠어요'); renderSector();
+}
+function starAll(){
+  const d=getDict(), out=[];
+  Object.values(dataStore.secNotes()).forEach(n=>{ if(n.type!=='ind'&&n.type!=='theme') return;
+    memosOf(n.type,n.name).filter(m=>m.star).forEach(m=>out.push({n,m})); });
+  out.sort((a,b)=>String(b.m.t).localeCompare(String(a.m.t)));
+  openSheet(`<div class="ph"><h2>⭐ 중요 메모</h2><div class="bs">${out.length}개</div></div>
+    ${out.map(({n,m})=>{ const x=n.type==='theme'?d.find(t=>t.theme===n.name):null;
+      return `<div class="mm"><div><div class="dt num"><button class="lnk" onclick="closeSheet();secGo(${n.type==='theme'&&x?`'${jsq(x.industry)}','${jsq(x.theme)}'`:`'${jsq(n.name)}',null`})">${n.type==='theme'?'테마':'산업'} · ${esc(n.name)}</button> ${esc(fmtT(m.t))}</div><div class="tx">${esc(m.text)}</div></div></div>`; }).join('')
+      ||'<div class="placeholder">아직 중요 표시한 메모가 없어요. 메모 옆 ☆를 누르면 여기에 모여요.</div>'}`);
+}
+
+/* ---- 앤트위키 내용 붙여넣기 (토큰 사용 없음) ---- */
+function wikiOf(type,name){ const n=dataStore.secNotes()[secKey(type,name)]; return n&&n.wiki&&n.wiki.text? n.wiki : null; }
+function wikiClean(raw){
+  return String(raw).split(/\r?\n/).map(s=>s.trim()).filter(s=>s
+    && !/^(편집|편집 내역|편집 내역편집|공유|관심 추가|목차|항목 추가|로그인|검색|Ctrl\+K|더보기)$/.test(s)
+    && !/^\d+\s*(초|분|시간|일|주|개월|달|년)\s*전\s*수정$/.test(s));
+}
+function wikiPick(raw){   // 테마·산업 페이지: 본문의 '…란?' 부분만
+  const L=wikiClean(raw), H=s=>/^\d{1,2}\.\s*\D.{0,40}$/.test(s);
+  let i=-1;
+  for(let k=L.length-1;k>=0;k--) if(/^\d{1,2}\.\s*.*란\?$/.test(L[k])){ i=k; break; }
+  if(i<0) for(let k=0;k<L.length;k++) if(/란\?$/.test(L[k])){ i=k; break; }
+  if(i<0) return L.join('\n\n').slice(0,6000);
+  const out=[]; for(let k=i+1;k<L.length&&!H(L[k]);k++) out.push(L[k]);
+  return out.join('\n\n').slice(0,6000);
+}
+function moreText(t,n){
+  if(t.length<=n+80) return `<div class="aw-body">${esc(t)}</div>`;
+  return `<details class="more"><summary><div class="aw-body">${esc(t.slice(0,n))}…</div><span class="lnk">더 보기</span></summary><div class="aw-body">${esc(t)}</div></details>`;
+}
+function wikiView(type,name){
+  const w=wikiOf(type,name);
+  if(!w) return `<div class="placeholder" style="margin-top:12px">아직 내용이 없어요. <b>앤트위키 ↗</b>로 페이지를 열어 전체 복사(Ctrl+A → Ctrl+C)한 뒤 <b>붙여넣기</b>를 누르세요. 필요한 부분만 골라 저장해요.</div>`;
+  return `<div class="wk-date">📅 ${esc(fmtT(w.at))} 입력 · 앤트위키</div>${moreText(w.text,600)}`;
+}
+let _paste=null;
+function pasteOpen(type,key,label,url){
+  _paste={type,key,label};
+  const w=wikiOf(type,key), what=type==='co'?'종목':type==='ind'?'산업':'테마';
+  openSheet(`<div class="ph"><h2>앤트위키 내용 붙여넣기</h2><div class="bs">${esc(label)}</div></div>
+    <div class="note">① <a href="${esc(url)}" target="_blank" rel="noopener">앤트위키 ${what} 페이지 열기 ↗</a><br>② 페이지에서 Ctrl+A(전체 선택) → Ctrl+C(복사)<br>③ 아래 칸에 붙여넣고 저장<br>
+      ${type==='co'?'한 줄 소개·투자포인트·리스크·비즈니스 모델 등 항목별로 나눠 카드에 보여 줘요.':`'…란?' 부분만 골라 저장해요.`} 토큰은 쓰지 않아요.
+      ${w?`<br>지금 저장된 내용(${esc(fmtT(w.at))} 입력)은 새 내용으로 바뀌고, 바로 전 내용 1개는 따로 보관돼요.`:''}</div>
+    ${type==='ind'?`<div class="blk"><div class="lbl">앤트위키 주소</div><input class="inp" id="pUrl" value="${esc(url)}"></div>`:''}
+    <textarea class="memo-ta" id="pTxt" rows="9" style="margin-top:12px" placeholder="여기에 붙여넣기"></textarea>
+    <button class="btn" style="margin-top:12px" onclick="pasteSave()">저장</button>`);
+}
+function pasteSave(){
+  const P=_paste, raw=(document.getElementById('pTxt').value||'').trim(); if(!P) return;
+  if(!raw){ toast('붙여넣은 내용이 없어요'); return; }
+  const text=P.type==='co'? wikiClean(raw).join('\n').slice(0,40000) : wikiPick(raw);
+  if(!text){ toast('내용을 찾지 못했어요'); return; }
+  const old=wikiOf(P.type,P.key), patch={wiki:{text,at:nowKst(),...(old?{prev:{text:old.text,at:old.at}}:{})}};
+  if(P.type==='ind'){ const u=document.getElementById('pUrl').value.trim(); if(/^https?:\/\//.test(u)) patch.url=u; }
+  secNoteSet(P.type,P.key,patch); closeSheet(); toast('저장했어요');
+  if(P.type==='co') setTimeout(()=>openCompany(P.key,P.label),350); else renderSector();
+}
+
+/* ---- 기업 카드: 붙여넣은 앤트위키 글을 항목별로 나누기 ---- */
+function coParse(text){
+  const L=wikiClean(text), isNo=s=>/^\d+$/.test(s)||s==='.';
+  const items=(a,b)=>{ const out=[]; for(let k=a;k<b;k++){ const s=L[k]; if(isNo(s)) continue; const t=s.replace(/^\d+\s*\.\s*/,''); if(t) out.push(t); } return out; };
+  const FK=['시장','시가총액','상대강도','외국인 비중','최대주주','대표이사','산업','테마'];
+  const facts=FK.map(k=>{ const i=L.indexOf(k), v=i>=0? L[i+1]||'' : ''; return [k,v]; }).filter(([k,v])=>v&&!/값 없음|^—/.test(v)&&!FK.includes(v));
+  const ip=L.findIndex(s=>/투자포인트$/.test(s)), ir=L.findIndex(s=>s==='리스크 요인'||s==='리스크');
+  const stop=k=>{ for(let j=k;j<L.length;j++) if(['종목코드','시장','시가총액','목차'].includes(L[j])||/^\d{1,2}\.\s*\D.{0,40}$/.test(L[j])&&L[j].length<45&&j>k+1&&!/[다음임]\.$/.test(L[j])) return j; return L.length; };
+  const points= ip>=0? items(ip+1, ir>ip? ir : stop(ip+1)) : [];
+  const risks = ir>=0? items(ir+1, stop(ir+1)) : [];
+  const H=/^(\d{1,2})\.\s*([^\d\s].{1,40})$/, last={};
+  L.forEach((s,k)=>{ const m=s.match(H); if(m&&!/[다음임]\.$/.test(s)) last[+m[1]]={k,n:+m[1],t:m[2].trim()}; });
+  const hs=Object.values(last).sort((a,b)=>a.k-b.k).filter((h,j,a)=>!j||h.n>a[j-1].n);
+  const secs=hs.map((h,j)=>{ let e=j+1<hs.length? hs[j+1].k : L.length;
+    for(let k=h.k+1;k<e;k++) if(['자주 묻는 질문','자료'].includes(L[k])){ e=k; break; }
+    return {n:h.n,t:h.t,body:L.slice(h.k+1,e)}; });
+  const ov=secs.find(s=>/개요/.test(s.t)), one=ov&&ov.body.length? ov.body.join(' ').split(/(?<=[다음임]\.)\s/)[0].slice(0,120) : '';
+  return {facts,points,risks,secs,one};
+}
+function coWiki(code,name){
+  const w=wikiOf('co',code), url=antwiki(name,code), n=dataStore.secNotes()[secKey('co',code)]||{};
+  const btns=`<div class="cw-btns"><a class="aw-btn" href="${esc(url)}" target="_blank" rel="noopener">앤트위키 열기 ↗</a><button class="aw-btn pri" onclick="pasteOpen('co','${code}','${jsq(name)}','${jsq(url)}')">${w?'다시 붙여넣기':'앤트위키 내용 붙여넣기'}</button></div>`;
+  if(!w) return btns+`<div class="placeholder" style="margin-top:10px">앤트위키를 열어 페이지 전체를 복사한 뒤 붙여넣으면, 한 줄 소개·투자포인트·리스크·비즈니스 모델로 나눠 여기에 보여 줘요. 토큰은 쓰지 않아요.</div>`;
+  const P=coParse(w.text), one=n.one||P.one, biz=P.secs.find(s=>/비즈니스/.test(s.t));
+  return `<div class="wk-date" style="margin-top:4px">📅 앤트위키 내용 ${esc(fmtT(w.at))} 입력${w.prev?` · 이전 입력 ${esc(fmtT(w.prev.at))} 보관`:''}</div>
+    <div class="one" data-edit title="눌러서 수정" style="cursor:text" onclick="coOneEdit(this,'${code}')">${one?esc(one):'<span style="color:var(--ink3)">한 줄 소개를 적어 보세요</span>'} <span class="pen">✎</span></div>
+    ${P.facts.length?`<div class="facts">${P.facts.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`:''}
+    ${P.points.length?`<div class="pc"><h4>🌱 투자포인트</h4><ul class="reason">${P.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+    ${P.risks.length?`<div class="pc"><h4>⚠️ 리스크</h4><ul class="reason">${P.risks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+    ${biz?`<div class="pc"><h4>💼 비즈니스 모델</h4>${moreText(biz.body.join('\n\n'),320)}</div>`:''}
+    ${P.secs.filter(s=>s!==biz).map(s=>`<details class="pc wsec"><summary><h4>${s.n}. ${esc(s.t)}</h4><span class="tri">▶</span></summary><div class="aw-body">${esc(s.body.join('\n\n'))}</div></details>`).join('')}
+    ${!P.points.length&&!P.secs.length?`<div class="pc"><h4>붙여넣은 내용</h4>${moreText(w.text,600)}</div>`:''}
+    ${btns}`;
+}
+function coOneEdit(el,code){
+  if(el.querySelector('input')) return;
+  const cur=el.textContent.replace('✎','').trim(), ph=el.querySelector('span:not(.pen)');
+  el.innerHTML=`<input class="inp" style="height:38px;font-size:15px" value="${esc(ph&&ph.style.color?'':cur)}" onkeydown="if(event.key==='Enter'&&!event.isComposing)this.blur()" onblur="coOneSave(this,'${code}')">`;
+  const i=el.querySelector('input'); i.focus(); i.select();
+}
+function coOneSave(el,code){
+  const v=el.value.replace(/\s+/g,' ').trim(), box=el.parentNode;
+  secNoteSet('co',code,{one:v||null}); toast('저장했어요');
+  const w=wikiOf('co',code), one=v||(w?coParse(w.text).one:'');
+  box.innerHTML=`${one?esc(one):'<span style="color:var(--ink3)">한 줄 소개를 적어 보세요</span>'} <span class="pen">✎</span>`;
+}
+
+/* ---- 관심종목 ---- */
+function watchList(){ const n=dataStore.secNotes()['watch_list']; return (n&&n.items)||[]; }
+function isWatch(code){ return watchList().some(x=>x.code===code); }
+function heart(code,name){ const on=isWatch(code); return `<span class="heart${on?' on':''}" role="button" title="관심종목" onclick="event.preventDefault();event.stopPropagation();toggleWatch('${code}','${jsq(name)}',this)">${on?'♥':'♡'}</span>`; }
+function toggleWatch(code,name,el){
+  const L=watchList(), on=L.some(x=>x.code===code);
+  secNoteSet('watch','list',{items: on? L.filter(x=>x.code!==code) : [...L,{code,name,at:nowKst().slice(0,10)}]});
+  document.querySelectorAll('.heart').forEach(h=>{ if(h.getAttribute('onclick').includes(`'${code}'`)){ h.classList.toggle('on',!on); h.textContent=on?'♡':'♥'; } });
+  toast(on?'관심종목에서 뺐어요':'관심종목에 담았어요 · 관심종목 탭에서 볼 수 있어요');
+  if(state.view==='watch') renderWatch();
+}
+function renderWatch(){
+  const el=document.getElementById('v-watch'), L=watchList();
+  if(!L.length){ el.innerHTML=`<div class="empty"><div class="ic">♡</div><b>관심종목이 비어 있어요</b>섹터의 관련주 표나 기업 카드에서 ♡를 누르면 여기에 모여요.</div>`; return; }
+  const k=state.wsort||'at', rows=L.map(x=>({...x,q:quote(x.code)})), v=s=>!s.q?-1e15: k==='rate'?s.q[1] : s.q[2];
+  if(k==='at') rows.sort((a,b)=>String(b.at).localeCompare(String(a.at))); else rows.sort((a,b)=>v(b)-v(a));
+  const th=(key,label,cls='')=>`<th class="${cls}" onclick="state.wsort='${key}';renderWatch()">${label}${k===key?' ↓':''}</th>`;
+  el.innerHTML=`<div class="aw-h2" style="margin-top:22px">관심종목 <small class="num">(${L.length}개)</small></div><div class="wk-date">${qLabel()}</div>
+    <table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">종목</th><th class="hm">현재가</th>${th('rate','오늘 등락')}${th('cap','시가총액')}${th('at','담은 날','hm')}<th></th></tr></thead><tbody>
+    ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}')"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}</div><div class="ds num">${s.code}</div></td>
+      <td class="num hm">${s.q?s.q[0].toLocaleString('ko-KR')+'원':'-'}</td><td class="num">${s.q?bar(s.q[1])+sgn(s.q[1]):'<span class="ds">시세 없음</span>'}</td><td class="num">${s.q?jo(s.q[2]):'-'}</td>
+      <td class="num hm" style="color:var(--ink3);font-size:12px">${esc(String(s.at||'').slice(5).replace('-','/'))}</td><td>${heart(s.code,s.name)}</td></tr>`).join('')}</tbody></table><div style="height:20px"></div>`;
+}
+
+/* ---- 섹터 화면 ---- */
 function renderSector(){
   const el=document.getElementById('v-sector'), S=state.sec, d=getDict(), inds=dictInds(d);
   if(S.theme&&!d.some(x=>x.theme===S.theme&&x.industry===S.ind)) S.theme=null;
@@ -915,123 +1168,127 @@ function renderSector(){
     <div id="secList"></div><div style="height:20px"></div>`;
   renderSecList();
 }
-function secThemeRow(x,i,hits,since,showInd){
-  const ts=isCloud()&&DB.c.tstk? DB.c.tstk[secKey('theme',x.theme)] : null;
-  const h=hits[x.theme]||[], r=h.filter(t=>t.date>=since).length, memo=dataStore.secNotes()[secKey('theme',x.theme)];
-  return `<button class="co" onclick="secOpenTheme(${i})"><span>${showInd?`<span class="a">${esc(x.industry)}</span><br>`:''}<span class="b">${esc(x.theme)}</span>${memo?' <span class="c">📝</span>':''}<br><span class="c" data-edit>${esc(x.desc||'')} ${pen('theme',i)}</span></span>
-    <span class="cnt num">${ts&&ts.stocks?`관련주 ${ts.stocks.length}`:''}${h.length?`<br><span style="color:var(--up)">급등 ${r||h.length}건</span>`:''}</span></button>`;
+function themeTable(rows,hits,since,showInd){
+  const k=state.sec.tsort||'dict';
+  const R=rows.map(o=>({...o, st:themeStat(o.x.theme), h:(hits[o.x.theme]||[]).filter(t=>t.date>=since).length}));
+  const val={rate:o=>o.st&&o.st.qn?o.st.rate:-1e9, cap:o=>o.st?o.st.cap:-1, n:o=>o.st?o.st.n:0, hit:o=>o.h}[k];
+  if(val) R.sort((a,b)=>val(b)-val(a));
+  const th=(key,label,cls='')=>`<th class="${cls}" onclick="event.stopPropagation();state.sec.tsort=state.sec.tsort==='${key}'?'dict':'${key}';renderSector()">${label}${k===key?' ↓':''}</th>`;
+  if(!R.length) return '<div class="placeholder" style="margin-top:12px">아직 테마가 없어요</div>';
+  return `<table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">이름</th>${th('rate','오늘 등락')}${th('cap','시가총액','hm')}${th('n','관련주')}</tr></thead><tbody>
+    ${R.map((o,j)=>{ const x=o.x, st=o.st;
+      return `<tr class="rw" onclick="secOpenTheme(${o.i})"><td class="n num">${j+1}</td>
+        <td class="l">${showInd?`<div class="ds" style="color:var(--accent);font-weight:700">${esc(x.industry)}</div>`:''}<div class="nm"><i></i>${esc(x.theme)}${memosOf('theme',x.theme).length||wikiOf('theme',x.theme)?' <span style="font-size:12px">📝</span>':''}</div>
+          <div class="ds">${editSpan('theme',o.i,x.desc)}</div></td>
+        <td class="num" style="white-space:nowrap">${st&&st.qn?bar(st.rate)+sgn1(st.rate):'<span class="ds">-</span>'}</td>
+        <td class="num hm">${st&&st.qn?jo(st.cap):'-'}</td>
+        <td class="num" style="white-space:nowrap">${st?st.n+'개':'-'}${o.h?`<div class="ds" style="justify-content:flex-end;color:var(--up)">급등 ${o.h}</div>`:''}</td></tr>`; }).join('')}
+    </tbody></table>`;
 }
 function renderSecList(){
   const el=document.getElementById('secList'); if(!el) return;
-  const S=state.sec, d=getDict(), hits=secHits(), since=secSince(), q=normKey(S.q), notes=dataStore.secNotes();
+  const S=state.sec, d=getDict(), hits=secHits(), since=secSince(), q=normKey(S.q);
   if(q){
     const f=d.map((x,i)=>({x,i})).filter(({x})=>x.theme&&normKey([x.industry,x.theme,x.aliases].join('|')).includes(q));
-    el.innerHTML=`<div class="sumline"><span>테마 <b class="num">${f.length}</b>개</span></div><div class="list" style="margin-top:12px">${f.map(({x,i})=>secThemeRow(x,i,hits,since,true)).join('')||'<div class="empty" style="padding:30px">검색 결과가 없어요</div>'}</div>`; return;
+    el.innerHTML=`<div class="sumline"><span>테마 <b class="num">${f.length}</b>개</span></div><div class="card aw-card">${f.length?themeTable(f,hits,since,true):'<div class="empty" style="padding:30px">검색 결과가 없어요</div>'}</div>`; return;
   }
-  const rows=dictInds(d).map((n,i)=>{ const th=d.filter(x=>x.industry===n&&x.theme), by=th.map(x=>({t:x.theme,c:(hits[x.theme]||[]).filter(h=>h.date>=since).length})).filter(x=>x.c).sort((a,b)=>b.c-a.c);
-    return {n,i,th:th.length,by,c:by.reduce((a,x)=>a+x.c,0)}; });
+  const rows=dictInds(d).map((n,i)=>{ const th=d.map((x,j)=>({x,i:j})).filter(({x})=>x.industry===n&&x.theme);
+    const c=th.reduce((a,{x})=>a+(hits[x.theme]||[]).filter(h=>h.date>=since).length,0);
+    const st=statOf(th.flatMap(({x})=>{ const ts=tstkOf(x.theme); return ts&&ts.stocks? ts.stocks.map(s=>s.code):[]; }));
+    return {n,i,th,c,st}; });
   const sum=rows.reduce((a,r)=>a+r.c,0); if(S.sort==='hit') rows.sort((a,b)=>b.c-a.c||a.i-b.i);
-  el.innerHTML=`<div class="sumline"><span>산업 <b class="num">${rows.length}</b></span><span>테마 <b class="num">${d.filter(x=>x.theme).length}</b></span><span>최근 30일 급등 <b class="num">${sum}</b>건</span></div>
-    <div style="display:flex;gap:8px;margin-top:12px"><button class="smallbtn" onclick="secFold(true)">모두 펼치기</button><button class="smallbtn" onclick="secFold(false)">모두 접기</button></div>
-    ${rows.map(r=>`<details class="box secbox" data-i="${r.i}" ${S.open.has(r.n)?'open':''} ontoggle="secToggle(this)"><summary style="flex-wrap:wrap"><span class="tri">▶</span><h2>${esc(r.n||'(산업 없음)')}</h2><span class="badge num">${r.th}</span><span class="r num">${r.c?`최근 급등 ${r.c}건 · `:''}<a href="${esc(antUrl(r.n))}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:var(--accent);text-decoration:none">앤트위키 ↗</a></span>
-      <span data-edit style="flex-basis:100%;font-size:13px;color:var(--ink2);padding-left:18px">${esc(indDesc(r.n))} ${pen('ind',r.n)}</span></summary><div class="in" style="padding:0">
-      ${d.map((x,i)=>({x,i})).filter(({x})=>x.industry===r.n&&x.theme).map(({x,i})=>secThemeRow(x,i,hits,since)).join('')}
-      <div style="padding:12px 18px"><button class="lnk" onclick="secOpenInd(${r.i})">${notes[secKey('ind',r.n)]?'📝 산업 메모 보기':'산업 메모 쓰기'}</button></div></div></details>`).join('')}`;
+  el.innerHTML=`<div class="sumline"><span>산업 <b class="num">${rows.length}</b></span><span>테마 <b class="num">${d.filter(x=>x.theme).length}</b></span><span>최근 30일 급등 <b class="num">${sum}</b>건</span>${qLabel()?`<span style="color:var(--ink3)">${qLabel()}</span>`:''}</div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="smallbtn" onclick="secFold(true)">모두 펼치기</button><button class="smallbtn" onclick="secFold(false)">모두 접기</button><button class="smallbtn" onclick="starAll()">⭐ 중요 메모 모아보기</button></div>
+    ${rows.map(r=>`<details class="box secbox" data-i="${r.i}" ${S.open.has(r.n)?'open':''} ontoggle="secToggle(this)"><summary class="sec-sum">
+      <div class="t1"><span class="tri">▶</span><h2>${esc(r.n||'(산업 없음)')}</h2><span class="badge num">${r.th.length}</span><a class="aw-btn" style="margin-left:auto" href="${esc(antUrl(r.n))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">앤트위키 ↗</a></div>
+      <div class="t2">${editSpan('ind',`'${jsq(r.n)}'`,indDesc(r.n))}</div>
+      <div class="t3 num">${r.st.qn?`<span>오늘 ${sgn1(r.st.rate)}</span><span>시총 <b>${jo(r.st.cap)}</b></span>`:''}<span>관련주 <b>${r.st.n}</b>개</span>${r.c?`<span style="color:var(--up)">최근 30일 급등 ${r.c}건</span>`:''}</div></summary>
+      <div class="in" style="padding:0 14px 14px">${themeTable(r.th,hits,since)}
+      <div style="margin-top:12px"><button class="smallbtn" onclick="secOpenInd(${r.i})">${esc(r.n)} 산업 페이지 열기 ›</button></div></div></details>`).join('')}`;
 }
-function secEditStart(btn,kind,key){
-  const box=btn.closest('[data-edit]'), cur=kind==='ind'? indDesc(key) : (getDict()[key].desc||'');
-  box.innerHTML=`<input class="inp" style="height:34px;font-size:13px" value="${esc(cur)}" onclick="event.stopPropagation()" onkeydown="event.stopPropagation();if(event.key==='Enter'&&!event.isComposing)this.blur();if(event.key===' ')event.stopPropagation()" onblur="secEditSave(this,'${kind}',${kind==='ind'?`'${esc(key).replace(/'/g,"\\'")}'`:key})">`;
-  const i=box.querySelector('input'); i.focus(); i.select();
-}
-function secEditSave(el,kind,key){
-  const v=el.value.replace(/\s+/g,' ').trim();
-  if(kind==='ind'){ secNoteSet('ind',key,{desc:v===(IND_DESC[key]||'')?null:v}); }
-  else { const d=getDict(); if(d[key].desc!==v){ d[key].desc=v; dictSave(d); } }
-  toast('저장했어요'); renderSector();
-}
-const pen = (kind,key) => `<button class="del" style="width:24px;height:24px;font-size:12px;vertical-align:middle" aria-label="설명 수정" onclick="event.preventDefault();event.stopPropagation();secEditStart(this,'${kind}',${typeof key==='number'?key:`'${esc(key).replace(/'/g,"\\'")}'`})">✎</button>`;
 function secToggle(el){ const n=dictInds(getDict())[+el.dataset.i]; el.open?state.sec.open.add(n):state.sec.open.delete(n); }
 function secFold(v){ document.querySelectorAll('.secbox').forEach(x=>x.open=v); }
 function renderSecInd(el,d){
-  const S=state.sec, hits=secHits(), since=secSince(), rows=d.map((x,i)=>({x,i})).filter(({x})=>x.industry===S.ind&&x.theme), tot=rows.reduce((a,{x})=>a+(hits[x.theme]||[]).length,0);
-  if(S.sort==='hit') rows.sort((a,b)=>(hits[b.x.theme]||[]).length-(hits[a.x.theme]||[]).length||a.i-b.i);
-  el.innerHTML=`<button class="lnk" style="margin-top:16px" onclick="secGo(null,null)">‹ 산업 목록</button>
-    <div class="daybar"><div class="d">${esc(S.ind||'(산업 없음)')}</div></div>
-    <div class="card" style="margin-top:12px"><div class="blk" style="margin-top:0"><div class="lbl">무엇을 하는 산업인가</div>
-      <textarea class="memo-ta" rows="1" style="field-sizing:content" placeholder="이 산업이 하는 일을 한 줄로" onkeydown="dictKey(event)" onchange="secDescSave(this.value)">${esc(indDesc(S.ind))}</textarea></div>
-      <div class="blk"><div class="lbl">앤트위키 주소<a class="lnk" style="margin-left:auto;text-decoration:none" href="${esc(antUrl(S.ind))}" target="_blank" rel="noopener">열기 ↗</a></div>
-      <input class="inp" value="${esc(antUrl(S.ind))}" placeholder="https://www.ant.wiki/themes/..." onchange="secUrlSave(this.value)"></div></div>
-    ${secStat(rows.flatMap(({x})=>{ const ts=tstkOf(x.theme); return ts&&ts.stocks? ts.stocks.map(s=>s.code):[]; }))}
-    <div class="sumline"><span>테마 <b class="num">${rows.length}</b></span><span>급등 기록 <b class="num">${tot}</b>건</span></div>
-    ${secMemo('ind',S.ind)}
-    <div class="list" style="margin-top:14px">${rows.map(({x,i})=>secThemeRow(x,i,hits,since)).join('')||'<div class="empty" style="padding:30px">아직 테마가 없어요</div>'}</div><div style="height:20px"></div>`;
+  const S=state.sec, n=S.ind, hits=secHits(), since=secSince(), rows=d.map((x,i)=>({x,i})).filter(({x})=>x.industry===n&&x.theme);
+  const st=statOf(rows.flatMap(({x})=>{ const ts=tstkOf(x.theme); return ts&&ts.stocks? ts.stocks.map(s=>s.code):[]; }));
+  const hc=rows.reduce((a,{x})=>a+(hits[x.theme]||[]).filter(t=>t.date>=since).length,0);
+  el.innerHTML=`<div class="crumb"><button class="lnk" onclick="secGo(null,null)">‹ 산업 종합</button></div>
+    <div class="aw-h1">${esc(n||'(산업 없음)')}</div>
+    <div class="aw-sub">${editSpan('ind',`'${jsq(n)}'`,indDesc(n))}</div>
+    ${awStats([['등락률 · 오늘', st.qn?sgn1(st.rate):'-', qLabel()], ['시가총액 합산', st.qn?jo(st.cap):'-'], ['구성 테마', `${rows.length}개<small>관련주 ${st.n}개</small>`], ['최근 30일 급등', `${hc}건`]])}
+    <div class="aw-h2"><span class="no">1.</span>${esc(n)} 산업이란?<span class="act"><a class="aw-btn" href="${esc(antUrl(n))}" target="_blank" rel="noopener">앤트위키 ↗</a><button class="aw-btn pri" onclick="pasteOpen('ind','${jsq(n)}','${jsq(n)}','${jsq(antUrl(n))}')">붙여넣기</button></span></div>
+    ${wikiView('ind',n)}
+    <div class="aw-h2"><span class="no">2.</span>${esc(n)} 산업 구성 테마 <small class="num">(${rows.length}개)</small></div>
+    ${themeTable(rows,hits,since)}
+    ${secMemo('ind',n,3)}<div style="height:24px"></div>`;
 }
 function renderSecTheme(el,d){
-  const S=state.sec, x=d.find(t=>t.theme===S.theme&&t.industry===S.ind), h=secHits()[x.theme]||[], al=dictAliases(x), days=[...new Set(h.map(t=>t.date))], back=dictInds(d).indexOf(x.industry);
-  el.innerHTML=`<div style="display:flex;gap:8px;margin-top:16px"><button class="lnk" onclick="secOpenInd(${back})">‹ ${esc(x.industry||'(산업 없음)')}</button><button class="lnk" onclick="secEditDict()">사전에서 수정</button>${x.url?`<a class="lnk" style="text-decoration:none" href="${esc(x.url)}" target="_blank" rel="noopener">앤트위키 ↗</a>`:''}</div>
-    <div class="daybar"><div class="d">${esc(x.theme)}</div></div>
-    ${x.desc?`<div class="one" style="margin-top:12px">${esc(x.desc)}</div>`:''}
-    ${al.length?`<div class="kw" style="margin-top:12px">${al.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}
-    ${(()=>{ const ts=tstkOf(x.theme); return ts&&ts.stocks? secStat(ts.stocks.map(s=>s.code)) : ''; })()}
-    ${(()=>{ const ts=tstkOf(x.theme), sm=ts&&ts.summary, i=d.indexOf(x);
-      return `<div class="card" style="margin-top:14px"><div class="blk" style="margin-top:0"><div class="lbl">${esc(x.theme)} 테마란?</div>
-        ${sm?`<p style="font-size:14px">${esc(sm.text)}</p>${sm.axes&&sm.axes.length?`<ul class="reason" style="margin-top:8px">${sm.axes.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:''}${sm.drivers?`<p style="font-size:13px;color:var(--ink2);margin-top:8px">📈 ${esc(sm.drivers)}</p>`:''}<div class="bs" style="margin-top:6px;font-size:12px;color:var(--ink3)">앤트위키 내용을 요약 · ${esc((sm.at||'').slice(0,10))}</div>`:'<div class="placeholder">아직 설명을 불러오지 않았어요.</div>'}
-        <button class="smallbtn" style="margin-top:10px" onclick="antThemeAsk(${i})">${ts&&ts._wait?'불러오는 중…':sm?'다시 불러오기':'앤트위키에서 불러오기'}</button></div></div>`; })()}
+  const S=state.sec, x=d.find(t=>t.theme===S.theme&&t.industry===S.ind), i=d.indexOf(x), h=secHits()[x.theme]||[], al=dictAliases(x), days=[...new Set(h.map(t=>t.date))], back=dictInds(d).indexOf(x.industry), st=themeStat(x.theme)||{n:0,qn:0};
+  el.innerHTML=`<div class="crumb"><button class="lnk" onclick="secGo(null,null)">산업 종합</button><button class="lnk" onclick="secOpenInd(${back})">‹ ${esc(x.industry||'(산업 없음)')}</button><button class="lnk" onclick="secEditDict()">사전에서 수정</button></div>
+    <div class="aw-h1">${esc(x.theme)}</div>
+    <div class="aw-sub">${editSpan('theme',i,x.desc)}</div>
+    ${al.length?`<div class="kw" style="margin-top:10px">${al.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}
+    ${awStats([['등락률 · 오늘', st.qn?sgn1(st.rate):'-', qLabel()], ['시가총액 합산', st.qn?jo(st.cap):'-'], ['관련주', `${st.n}개`], ['내 급등 기록', `${h.length}건`]])}
+    <div class="aw-h2"><span class="no">1.</span>${esc(x.theme)} 테마란?<span class="act">${x.url?`<a class="aw-btn" href="${esc(x.url)}" target="_blank" rel="noopener">앤트위키 ↗</a>`:''}<button class="aw-btn pri" onclick="pasteOpen('theme','${jsq(x.theme)}','${jsq(x.theme)}','${jsq(x.url||antUrl(x.industry))}')">붙여넣기</button></span></div>
+    ${wikiView('theme',x.theme)}
     ${secStocks(x)}
-    ${secMemo('theme',x.theme)}
-    <div class="group"><div class="gh"><h3>내 급등 기록</h3><span class="st">${h.length?`<span class="num">${days.length}일 · ${h.length}건</span>`:''}</span></div>
+    ${secMemo('theme',x.theme,3)}
+    <div class="aw-h2"><span class="no">4.</span>내 급등 기록 <small class="num">${h.length?`${days.length}일 · ${h.length}건`:''}</small></div>
     ${days.map(k=>`<div class="sumline"><span><b class="num">${fmtDate(k)}</b> ${dowOf(k)}요일</span></div><div class="list" style="margin-top:8px">${h.filter(t=>t.date===k).map(({s})=>`<button class="co" onclick="openCompany('${s.code}')"><span><span class="b">${esc(s.name)}</span><br><span class="c">${esc((s.reason||[])[0]||'')}</span></span><span class="cnt num"><b style="color:var(--up)">${pct(s.changeRate)}</b><br><span style="color:var(--ink3)">${eok(s.tradingValue)}</span></span></button>`).join('')}</div>`).join('')
-      ||'<div class="placeholder">아직 이 테마로 급등한 기록이 없어요. 자동 수집이 쌓이면 여기에 모입니다.</div>'}</div><div style="height:20px"></div>`;
+      ||'<div class="placeholder" style="margin-top:12px">아직 이 테마로 급등한 기록이 없어요. 자동 수집이 쌓이면 여기에 모입니다.</div>'}<div style="height:24px"></div>`;
 }
-function secStat(codes){
-  const q=[...new Set(codes)].map(quote).filter(Boolean); if(!q.length) return '';
-  const cap=q.reduce((a,x)=>a+x[2],0), avg=q.reduce((a,x)=>a+x[1]*x[2],0)/(cap||1);
-  return `<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><div class="k">등락률 · 시총 가중</div><div class="v num" style="font-size:22px">${sgn(avg)}</div><div class="d">${esc((DB.c.quotes.date||'').slice(5).replace('-','/'))} 종가</div></div>
-    <div class="stat"><div class="k">시가총액 합산</div><div class="v num" style="font-size:22px">${jo(cap)}</div></div><div class="stat"><div class="k">관련주</div><div class="v num" style="font-size:22px">${q.length}<small>개</small></div></div></div>`;
+
+/* ---- 관련주 새로고침 요청 (노트북이 처리) + 진행 표시 ---- */
+const REQ={};
+function reqText(id){
+  const r=REQ[id]; if(!r) return '';
+  const s=Math.floor((Date.now()-r.t0)/1000), el=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  if(r.st==='error') return `<span style="color:var(--up)">⚠ 실패 — ${esc(r.err)}</span>`;
+  if(r.st==='done') return '✓ 완료했어요';
+  if(r.st==='run') return `⏳ 노트북에서 가져오는 중… ${el} 경과 (보통 10초 안팎)`;
+  return s>120? `⏳ ${el} 째 대기 중 — 노트북이 꺼져 있거나 자동 처리가 아직 켜져 있지 않아요. 노트북에서 처리되면 바로 바뀝니다.` : `⏳ 요청 보냄 · 노트북 응답 기다리는 중 ${el}`;
 }
-function tstkOf(t){ return isCloud()&&DB.c.tstk? DB.c.tstk[secKey('theme',t)] : null; }
+setInterval(()=>{ for(const id in REQ){ const e=document.getElementById('req-'+id); if(e) e.innerHTML=reqText(id); } },1000);
+function errWhy(e){
+  e=String(e||'');
+  if(/limit|usage|한도|rate|overloaded|429/i.test(e)) return '사용량 한도(토큰 부족)예요. 한도가 풀린 뒤 다시 눌러 주세요';
+  if(/40[34]|주소/.test(e)) return '앤트위키 페이지를 열 수 없어요 ('+e.slice(0,60)+')';
+  if(/timeout|timed out|Connection|Max retries/i.test(e)) return '앤트위키 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요';
+  return e.slice(0,120)||'알 수 없는 오류';
+}
 function antReqSend(id,data,done){
-  cloudWrite([{p:`antReq/${id}`, d:{...data,status:'wait',at:new Date().toISOString()}}]);
-  (function poll(n){ if(n>40) return; setTimeout(async()=>{ try{ const r=await FB.read(`antReq/${id}`);
-    if(r&&r.status==='done'){ await done(); snapSave(); if(state.view==='sector') renderSector(); return; }
-    if(r&&r.status==='error'){ toast('가져오지 못했어요: '+(r.error||'')); await done(true); if(state.view==='sector') renderSector(); return; } }catch(e){} poll(n+1); }, n<4?5000:15000); })(0);
+  const at=new Date().toISOString(); REQ[id]={t0:Date.now(),st:'wait'};
+  cloudWrite([{p:`antReq/${id}`, d:{...data,status:'wait',at}}]);
+  (function poll(n){ if(n>150) return; setTimeout(async()=>{ try{
+    const r=await FB.read(`antReq/${id}`), R=REQ[id];
+    if(r&&r.at===at){
+      if(r.status==='run') R.st='run';
+      if(r.status==='done'){ R.st='done'; await done(); snapSave(); if(state.view==='sector') renderSector(); setTimeout(()=>delete REQ[id],5000); return; }
+      if(r.status==='error'){ R.st='error'; R.err=errWhy(r.error); if(state.view==='sector') renderSector(); return; } }
+  }catch(e){} poll(n+1); }, n<20?3000:8000); })(0);
 }
 function antMembers(i){
   if(!isCloud()){ toast('로그인해야 가져올 수 있어요'); return; }
-  const x=getDict()[i], id=secKey('theme',x.theme);
+  const x=getDict()[i], id=secKey('theme',x.theme), rid='m_'+id;
   if(!x.url){ toast('이 테마의 앤트위키 주소가 없어요'); return; }
-  DB.c.tstk[id]=DB.c.tstk[id]||{theme:x.theme}; DB.c.tstk[id]._mwait=1; renderSector(); toast('관련주를 가져오는 중이에요 (노트북에서 처리)');
-  antReqSend('m_'+id,{type:'members',name:x.theme,url:x.url}, async fail=>{
-    if(!fail){ DB.c.tstk[id]={...DB.c.tstk[id],...(await FB.read(`themeStocks/${id}`))}; const q=await FB.read('meta/quotes'); if(q) DB.c.quotes=q; toast(`${x.theme} 관련주를 가져왔어요`); }
-    delete DB.c.tstk[id]._mwait; });
-}
-function antThemeAsk(i){
-  if(!isCloud()){ toast('로그인해야 불러올 수 있어요'); return; }
-  const x=getDict()[i];
-  openSheet(`<div class="ph"><h2>테마 설명 불러오기</h2><div class="bs">${esc(x.theme)}</div></div>
-    <div class="blk"><div class="lbl">앤트위키 테마 주소</div><input class="inp" id="antUrl" value="${esc(x.url||ANT_URL[x.industry]||'')}"></div>
-    <div class="note">이 테마 페이지의 '테마란?' 부분만 읽어 짧게 정리합니다. 노트북이 켜져 있으면 보통 5분 안에 채워져요.</div>
-    <button class="btn" onclick="antThemeSend(${i})">불러오기</button>`);
-}
-function antThemeSend(i){
-  const x=getDict()[i], url=document.getElementById('antUrl').value.trim(), id=secKey('theme',x.theme);
-  if(!/^https:\/\/www\.ant\.wiki\/themes\//.test(url)){ toast('https://www.ant.wiki/themes/ 로 시작하는 주소를 넣어 주세요'); return; }
-  cloudWrite([{p:`antReq/${id}`, d:{type:'theme',name:x.theme,url,status:'wait',at:new Date().toISOString()}}]);
-  DB.c.tstk[id]=DB.c.tstk[id]||{theme:x.theme,stocks:[]}; DB.c.tstk[id]._wait=1; closeSheet(); renderSector(); toast('요청했어요. 채워지면 바로 보여요');
-  (function poll(n){ if(n>40) return; setTimeout(async()=>{ try{ const r=await FB.read(`antReq/${id}`);
-    if(r&&r.status==='done'){ DB.c.tstk[id]={...DB.c.tstk[id],...(await FB.read(`themeStocks/${id}`))}; delete DB.c.tstk[id]._wait; snapSave(); if(state.view==='sector') renderSector(); toast(`${x.theme} 설명을 채웠어요`); return; }
-    if(r&&r.status==='error'){ delete DB.c.tstk[id]._wait; toast('불러오지 못했어요: '+(r.error||'')); renderSector(); return; } }catch(e){} poll(n+1); },15000); })(0);
+  if(REQ[rid]&&(REQ[rid].st==='wait'||REQ[rid].st==='run')){ toast('이미 가져오는 중이에요'); return; }
+  antReqSend(rid,{type:'members',name:x.theme,url:x.url}, async()=>{
+    DB.c.tstk=DB.c.tstk||{}; DB.c.tstk[id]={...(DB.c.tstk[id]||{}),...(await FB.read(`themeStocks/${id}`))};
+    const q=await FB.read('meta/quotes'); if(q) DB.c.quotes=q; toast(`${x.theme} 관련주를 새로 가져왔어요`); });
+  renderSector();
 }
 function secStocks(x){
-  const ts=isCloud()&&DB.c.tstk? DB.c.tstk[secKey('theme',x.theme)] : null, S=state.sec;
-  const btn=`<button class="smallbtn" style="height:32px;font-size:12px" onclick="antMembers(${getDict().indexOf(x)})">${ts&&ts._mwait?'가져오는 중…':ts&&ts.stocks?'다시 가져오기':'관련주 가져오기'}</button>`;
-  if(!ts||!ts.stocks||!ts.stocks.length) return `<div class="group"><div class="gh"><h3>관련주</h3><span class="st">${isCloud()?btn:''}</span></div><div class="placeholder">${isCloud()?'아직 관련주를 가져오지 않았어요. 오른쪽 버튼을 누르면 앤트위키에서 가져옵니다.':'로그인하면 관련주가 보여요.'}</div></div>`;
-  const rows=ts.stocks.map(s=>({...s,q:quote(s.code)})), key=S.ssort||'mcap', at=DB.c.quotes&&DB.c.quotes.date;
-  rows.sort((a,b)=>!a.q?1:!b.q?-1: key==='rate'? b.q[1]-a.q[1] : b.q[2]-a.q[2]);
-  return `<div class="group"><div class="gh"><h3>관련주 <span class="num" style="color:var(--ink3)">${rows.length}</span></h3><span class="st">${at?`<span class="num">${at.slice(5).replace('-','/')} 기준</span> `:''}${btn}</span></div>
-    <div class="seg" style="margin-top:0"><button class="${key==='mcap'?'on':''}" onclick="state.sec.ssort='mcap';renderSector()">시가총액 순</button><button class="${key==='rate'?'on':''}" onclick="state.sec.ssort='rate';renderSector()">등락률 순</button></div>
-    <div class="list" style="margin-top:10px">${rows.map((s,i)=>`<button class="co" onclick="openCompany('${s.code}','${esc(s.name).replace(/'/g,"\\'")}')"><span><span class="b">${i+1}. ${esc(s.name)}</span> <span class="c num">${s.code}</span><br><span class="c num">${s.q?`${s.q[0].toLocaleString('ko-KR')}원 · 시총 ${jo(s.q[2])}`:'시세 없음'}</span></span>
-      <span class="cnt num">${s.q?sgn(s.q[1]):''}</span></button>`).join('')}</div></div>`;
+  const ts=tstkOf(x.theme), S=state.sec, i=getDict().indexOf(x), rid='m_'+secKey('theme',x.theme);
+  const head=n=>`<div class="aw-h2"><span class="no">2.</span>관련주 ${n?`<small class="num">(${n}개)</small>`:''}<span class="act">${isCloud()?`<button class="aw-btn" onclick="antMembers(${i})">↻ 관련주 새로고침</button>`:''}</span></div><div class="req" id="req-${esc(rid)}">${reqText(rid)}</div>`;
+  if(!ts||!ts.stocks||!ts.stocks.length) return head()+`<div class="placeholder" style="margin-top:12px">${isCloud()?'아직 관련주가 없어요. 오른쪽 ↻ 관련주 새로고침을 누르면 앤트위키에서 가져옵니다.':'로그인하면 관련주가 보여요.'}</div>`;
+  const k=S.ssort||'cap', rows=ts.stocks.map(s=>({...s,q:quote(s.code)})), v=s=>!s.q?-1e15: k==='rate'?s.q[1] : k==='price'?s.q[0] : s.q[2];
+  rows.sort((a,b)=>v(b)-v(a));
+  const th=(key,label,cls='')=>`<th class="${cls}" onclick="state.sec.ssort='${key}';renderSector()">${label}${k===key?' ↓':''}</th>`;
+  return head(rows.length)+`<div class="wk-date">${qLabel()}${ts.at?` · 목록 ${esc(fmtT(ts.at).slice(5,10).replace('-','/'))} 갱신`:''}</div>
+    <table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">종목</th>${th('price','현재가','hm')}${th('rate','오늘 등락')}${th('cap','시가총액')}<th style="width:34px"></th></tr></thead><tbody>
+    ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}')"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}${wikiOf('co',s.code)?' <span style="font-size:12px">📝</span>':''}</div><div class="ds num">${s.code}</div></td>
+      <td class="num hm">${s.q?s.q[0].toLocaleString('ko-KR')+'원':'-'}</td><td class="num" style="white-space:nowrap">${s.q?bar(s.q[1])+sgn(s.q[1]):'<span class="ds">시세 없음</span>'}</td><td class="num">${s.q?jo(s.q[2]):'-'}</td>
+      <td>${heart(s.code,s.name)}</td></tr>`).join('')}</tbody></table>`;
 }
 function secEditDict(){ Object.assign(state.dict,{ind:state.sec.ind,q:'',box:true}); go('set'); const b=document.getElementById('dictBox'); if(b) b.parentNode.scrollIntoView(); window.scrollBy(0,-70); }
 
@@ -1046,18 +1303,18 @@ document.getElementById('dim').onclick=()=>closeSheet();
 function openCompany(code,nm){
   const c = dataStore.company(code);
   const s = (dataStore.stocks(state.date).find(x=>x.code===code)) || companyIndex().find(x=>x.code===code) || {name:nm||code,code};
-  const name = c?c.name:s.name, nick = dataStore.nickname(code);
-  const head = `<div class="ph"><h2>${esc(name)}<small class="num">${code}</small>${c&&c.sample?'<span class="sample">예시</span>':''}</h2>
-    ${nick?`<div class="nk">🏷 ${esc(nick)}</div>`:''}${c?`<div class="bs">${esc(c.basis)}</div>`:''}</div>`;
-  const links = `<div class="foot-links"><a href="${antwiki(name,code)}" target="_blank" rel="noopener">앤트위키에서 보기 ↗</a><a href="https://dart.fss.or.kr/" target="_blank" rel="noopener">DART 원문 ↗</a></div>`;
+  const name = c?c.name:(s.name||nm||code), nick = dataStore.nickname(code), q = quote(code);
+  const head = `<div class="ph"><h2>${esc(name)}<small class="num">${code}</small>${c&&c.sample?'<span class="sample">예시</span>':''} ${heart(code,name)}</h2>
+    ${nick?`<div class="nk">🏷 ${esc(nick)}</div>`:''}${c?`<div class="bs">${esc(c.basis)}</div>`:''}
+    ${q?`<div class="sumline num" style="margin-top:8px"><span>${q[0].toLocaleString('ko-KR')}원 ${sgn(q[1])}</span><span>시총 <b>${jo(q[2])}</b></span><span style="color:var(--ink3)">${qLabel()}</span></div>`:''}</div>`;
+  const wiki = `<div class="sec-label">앤트위키로 공부하기</div>${coWiki(code,name)}`;
   if(!c){
-    openSheet(head+antBlock(code,name)+`<div class="one" style="background:var(--soft);color:var(--ink2)">회사 요약은 자동 수집 단계에서 DART 사업보고서를 바탕으로 만들어집니다.</div>
-      <div class="sec-label">지금 볼 수 있는 정보</div>
-      <div class="pc"><h4>오늘 오른 이유</h4><p>${(s.reason||['-']).map(esc).join('<br>')}</p></div>${links}`);
+    const r=(s.reason||[]).filter(x=>x&&x!=='-');
+    openSheet(head+wiki+(r.length?`<div class="sec-label">오늘 오른 이유</div><div class="pc"><p>${r.map(esc).join('<br>')}</p></div>`:''));
     return;
   }
   const tn = {up:'▲',down:'▼',flat:'–'};
-  openSheet(head+antBlock(code,name)+`
+  openSheet(head+`
     <div class="one">${esc(c.oneLine)}</div>
     <div class="sec-label">핵심 포인트</div>
     <ul class="pts">${c.points.map(p=>`<li><span>${esc(p[0])}</span>${esc(p[1])}</li>`).join('')}</ul>
@@ -1069,39 +1326,8 @@ function openCompany(code,nm){
     <div class="pc"><h4>⚠️ 리스크</h4><p>${esc(c.cards.risk)}</p></div>
     <div class="sec-label">용어</div>
     <div class="terms" style="border:0;padding-top:4px">${c.terms.map(t=>`<p><b>${esc(t[0])}</b> · ${esc(t[1])}</p>`).join('')}</div>
-    ${links}`);
-}
-function antBlock(code,name){
-  const raw=isCloud()? DB.c.companies[code] : null, a=raw&&raw.ant, q=quote(code), wait=raw&&raw._antWait;
-  return `${q?`<div class="sumline num" style="margin-top:8px"><span>${q[0].toLocaleString('ko-KR')}원 ${sgn(q[1])}</span><span>시총 <b>${jo(q[2])}</b></span><span style="color:var(--ink3)">${esc((DB.c.quotes.date||'').slice(5).replace('-','/'))} 종가</span></div>`:''}
-    ${a?`<div class="one">${esc(a.oneLine)}</div>
-      ${a.biz?`<div class="pc"><h4>💼 비즈니스 모델</h4><p>${esc(a.biz)}</p></div>`:''}
-      ${a.points&&a.points.length?`<div class="pc"><h4>🌱 투자포인트</h4><p>${a.points.map(esc).join('<br>')}</p></div>`:''}
-      ${a.risks&&a.risks.length?`<div class="pc"><h4>⚠️ 리스크</h4><p>${a.risks.map(esc).join('<br>')}</p></div>`:''}
-      <div class="bs" style="margin-top:6px">앤트위키 내용을 요약 · ${esc((a.at||'').slice(0,10))}</div>`:''}
-    <button class="btn ghost" style="height:44px;font-size:14px" onclick="antAsk('${code}','${esc(name).replace(/'/g,"\\'")}')">${wait?'불러오는 중… (노트북에서 처리)':a?'앤트위키에서 다시 불러오기':'앤트위키에서 불러오기'}</button>`;
-}
-function antAsk(code,name){
-  if(!isCloud()){ toast('로그인해야 불러올 수 있어요'); return; }
-  openSheet(`<div class="ph"><h2>앤트위키에서 불러오기</h2><div class="bs">${esc(name)} · ${code}</div></div>
-    <div class="blk"><div class="lbl">앤트위키 종목 주소</div><input class="inp" id="antUrl" value="${esc(antwiki(name,code))}"></div>
-    <div class="note">주소가 맞는지 확인하고 불러오기를 누르세요. 노트북의 수집 프로그램이 그 페이지를 읽어 한 줄 소개·비즈니스 모델·투자포인트·리스크로 정리합니다. 노트북이 켜져 있으면 보통 5분 안에 채워져요.</div>
-    <button class="btn" onclick="antSend('${code}','${esc(name).replace(/'/g,"\\'")}')">불러오기</button>`);
-}
-function antSend(code,name){
-  const url=document.getElementById('antUrl').value.trim();
-  if(!/^https:\/\/www\.ant\.wiki\/wiki\//.test(url)){ toast('https://www.ant.wiki/wiki/ 로 시작하는 주소를 넣어 주세요'); return; }
-  const c=DB.c.companies[code]=DB.c.companies[code]||{code,name}; c._antWait=Date.now();
-  cloudWrite([{p:`antReq/${code}`, d:{code,name,url,status:'wait',at:new Date().toISOString()}}]);
-  toast('요청했어요. 채워지면 카드에 바로 보여요'); closeSheet(); antPoll(code,name,0);
-}
-function antPoll(code,name,n){
-  if(n>40||!window.FB||!DB.uid) return;
-  setTimeout(async()=>{ try{
-    const r=await FB.read(`antReq/${code}`);
-    if(r&&r.status==='done'){ const d=await FB.read(`companies/${code}`); const c=DB.c.companies[code]=companyFromFs(code,{...(DB.c.companies[code]||{}),...d}); delete c._antWait; snapSave(); toast(`${name} 카드를 채웠어요`); return; }
-    if(r&&r.status==='error'){ delete DB.c.companies[code]._antWait; toast('불러오지 못했어요: '+(r.error||'')); return; }
-  }catch(e){} antPoll(code,name,n+1); }, 15000);
+    ${wiki}
+    <div class="foot-links"><a href="https://dart.fss.or.kr/" target="_blank" rel="noopener">DART 원문 ↗</a></div>`);
 }
 function openDate(key){
   const A = analyze(key);
@@ -1132,6 +1358,7 @@ function go(v,sub){
   if(v==='home') renderHome();
   if(v==='kw') renderKw();
   if(v==='sector') renderSector();
+  if(v==='watch') renderWatch();
   if(v==='set') renderSettings();
   window.scrollTo({top:0,behavior:'instant'});
 }
