@@ -654,6 +654,12 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .rs-body:not(.rs-editing){cursor:text}
 
 .rs-tbl td.rs-mg{border-right:1px solid var(--line);background:color-mix(in srgb,var(--soft) 60%,transparent);font-weight:700}
+
+.rs-tw{border-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.rs-tbl th,.rs-tbl td{border-bottom:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-right:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.rs-tbl th:last-child,.rs-tbl td:last-child{border-right:0}
+.rs-tbl th{border-bottom:1.5px solid color-mix(in srgb,var(--ink) 28%,transparent)}
+.rs-tbl td.rs-mg{border-right:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
 </style>
 </head>
 <body>
@@ -703,7 +709,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 12:44';
+var BUILD='2026-12-15 12:46';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
