@@ -641,6 +641,14 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .rs-toc a:hover{color:var(--ink)}.rs-toc a.on{color:var(--accent);border-left-color:var(--accent);font-weight:700}
 .rs-toc a.top{border:0;margin-top:10px;font-size:12px}
 }
+
+.rs-fold{cursor:pointer;user-select:none}.rs-fold .tri{font-size:11px;color:var(--ink3)}
+.aw-tbl th.srt{cursor:pointer}.aw-tbl th.srt:hover{color:var(--ink)}
+.rs-editing .rs-fig{position:relative;outline:1px dashed var(--line);border-radius:10px;padding:6px}
+.rs-figdel{display:none}
+.rs-editing .rs-figdel{display:inline-block;position:absolute;top:10px;right:10px;z-index:3;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:8px}
+.rs-editing .rs-figdel.arm{background:var(--up)}
+.rs-editing figcaption:empty::before{content:attr(data-ph);color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -690,7 +698,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 12:22';
+var BUILD='2026-12-15 12:42';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1514,8 +1522,8 @@ function renderRsDoc(el,id){
     ${awStats([['시가총액', capTxt, capD], ['작성일', esc(r.date||'-'), r.recheck?`재점검 ${esc(r.recheck)}`:''], ['탑픽 성적', sc?sgn1(sc.v):'-', sc?`${sc.top?'★ 탑픽':'분석 종목'} ${sc.n}개 평균`:''], ['체크포인트', `${ck.filter(c=>c.done).length} / ${ck.length}`, '확인 완료']])}
     ${B.map((b,i)=>`<div class="aw-h2" data-b="${i}"><span class="no">${i+1}.</span><span class="rs-ht">${esc(b.h||'')}</span><span class="act"><button class="aw-btn" onclick="rsInlineEdit(${a},${i})">✎ 수정</button></span></div><div class="rs-body" data-b="${i}" data-h="${esc(b.h||'')}">${mdToHtml(b.md)}</div>`).join('')}
     <div style="margin-top:14px"><button class="smallbtn" onclick="rsAddBlock(${a})">+ 소제목 추가</button></div>
-    <div class="aw-h2"><span class="no">${B.length+1}.</span>탑픽 성적표<span class="act"><span class="ds">작성일 시총 대비 오늘 시총 · ★ = 내 탑픽</span></span></div>
-    ${rsPickTable(r,id)}
+    <div class="aw-h2 rs-fold" onclick="state.rs.pfold=!state.rs.pfold;renderResearch()"><span class="no">${B.length+1}.</span><span class="rs-ht">탑픽 성적표</span><span class="tri">${state.rs.pfold?'▶':'▼'}</span><span class="act"><span class="ds">${state.rs.pfold?`${(r.picks||[]).length}종목 · 눌러서 펼치기`:'작성일 시총 대비 오늘 시총 · ★ = 내 탑픽'}</span></span></div>
+    ${state.rs.pfold?'':rsPickTable(r,id)}
     <div class="aw-h2"><span class="no">${B.length+2}.</span>체크포인트<span class="act"><span class="ds">확인하면 날짜가 남아요</span></span></div>
     <div class="rs-checks">${ck.map((c,i)=>`<label class="rs-ck ${c.done?'on':''}"><input type="checkbox" ${c.done?'checked':''} onchange="rsCheck(${a},${i},this.checked)"><span>${mdInline(c.text)}${c.done&&c.at?` <small class="num">✓ ${esc(c.at.slice(0,10))}</small>`:''}</span><b class="mdel" role="button" onclick="event.preventDefault();rsCheckDel(this,${a},${i})">✕</b></label>`).join('')}</div>
     <div class="term-in" style="grid-template-columns:1fr auto"><input class="inp" id="rsCkIn" placeholder="새 체크포인트 (예: 셀 2사 4분기 ESS 흑자 유지)" onkeydown="if(event.key==='Enter'&&!event.isComposing)rsCheckAdd(${a})"><button class="smallbtn" onclick="rsCheckAdd(${a})">추가</button></div>
@@ -1564,7 +1572,7 @@ function rsInlineEdit(id,i){
   const body=document.querySelector(`.rs-body[data-b="${i}"]`), h=document.querySelector(`.aw-h2[data-b="${i}"] .rs-ht`); if(!body) return;
   const b=(rsGet(id).blocks||[])[i]||{h:'',md:''};
   _rsEd={id,i};
-  body.innerHTML=mdToHtml(b.md)||'<p><br></p>'; imgHydrate(body);
+  body.innerHTML=mdToHtml(b.md)||'<p><br></p>'; imgHydrate(body); body.querySelectorAll('figure').forEach(rsFigTools);
   body.classList.add('rs-editing'); body.contentEditable='true'; if(h){ h.contentEditable='true'; h.classList.add('rs-editing-h'); }
   body.insertAdjacentHTML('beforebegin',`<div class="rs-tb" id="rsTb">
     <button onmousedown="event.preventDefault()" onclick="document.execCommand('bold')" title="굵게"><b>B</b></button>
@@ -1577,6 +1585,15 @@ function rsInlineEdit(id,i){
     <button onclick="rsInlineDel(this)">삭제</button><button onclick="rsInlineCancel()">취소</button><button class="pri" onclick="rsInlineSave()">저장</button></div>`);
   body.onpaste=e=>{ const f=[...(e.clipboardData?.files||[])]; if(f.length){ e.preventDefault(); rsImgInline(f); } };
   body.focus(); document.getElementById('rsTb').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function rsFigTools(fig){
+  fig.contentEditable='false'; const cap=fig.querySelector('figcaption'); if(cap){ cap.contentEditable='true'; cap.dataset.ph='그림 설명 (선택)'; }
+  const im=fig.querySelector('img'); if(im) im.onclick=null;
+  fig.insertAdjacentHTML('afterbegin',`<button class="rs-figdel" title="그림 삭제" onclick="rsFigDel(this)">✕ 그림 삭제</button>`);
+}
+function rsFigDel(el){
+  if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='정말 삭제? 한 번 더'; el.classList.add('arm'); setTimeout(()=>{ if(el.isConnected){ delete el.dataset.arm; el.textContent='✕ 그림 삭제'; el.classList.remove('arm'); } },3000); return; }
+  el.closest('figure').remove(); toast('그림을 뺐어요 · 저장을 눌러야 반영돼요');
 }
 function rsRed(){
   const sel=getSelection(); if(!sel.rangeCount||sel.isCollapsed) return;
@@ -1596,7 +1613,7 @@ async function rsImgInline(files){
   for(const f of files){ if(!/^image\//.test(f.type)) continue;
     try{ toast('그림을 올리는 중…'); const x=await imgShrink(f), iid='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
       await FB.write([{p:`images/${iid}`, d:{...x, at:nowKst()}}]); IMG[iid]=Promise.resolve(x.d);
-      const fig=document.createElement('figure'); fig.className='rs-fig'; fig.contentEditable='false'; fig.innerHTML=`<img data-img="${iid}" src="${x.d}" alt=""><figcaption contenteditable="true"></figcaption>`;
+      const fig=document.createElement('figure'); fig.className='rs-fig'; fig.innerHTML=`<img data-img="${iid}" src="${x.d}" alt=""><figcaption></figcaption>`; rsFigTools(fig);
       if(range){ const blk=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentNode, top=[...body.children].find(c=>c.contains(blk)); top? top.after(fig) : body.appendChild(fig); }
       else body.appendChild(fig);
       toast('그림을 넣었어요');
@@ -1677,13 +1694,14 @@ function rsTocSpy(){
 window.addEventListener('scroll',()=>{ if(document.getElementById('rsToc')) rsTocSpy(); },{passive:true});
 function rsToMap(ind){ const i=dictInds(getDict()).indexOf(ind); go('sector'); if(i>=0) secOpenInd(i); }
 function rsPickTable(r,id){
-  const k=state.rs.psort||'', P=rsPickRows(r), a=`'${id}'`;
-  if(k==='chg') P.sort((x,y)=>(y.chg??-1e9)-(x.chg??-1e9)); else if(k==='now') P.sort((x,y)=>(y.now||0)-(x.now||0));
-  const th=(key,label,cls='')=>`<th class="${cls}" onclick="state.rs.psort=state.rs.psort==='${key}'?'':'${key}';renderResearch()">${label}${k===key?' ↓':''}</th>`;
-  return `${P.length?`<table class="aw-tbl"><thead><tr><th class="n">★</th><th class="l">종목</th><th class="l hm">구분</th><th class="hm">작성일 시총</th>${th('now','오늘 시총')}${th('chg','변화')}<th class="hm">RS</th><th></th></tr></thead><tbody>
+  const k=state.rs.psort||'', dir=state.rs.pdir||1, P=rsPickRows(r), a=`'${id}'`;
+  const V={star:p=>p.star?1:0, name:p=>p.name, cat:p=>p.cat||'', cap:p=>p.capAt??-1e15, now:p=>p.now??-1e15, chg:p=>p.chg??-1e15, rs:p=>p.rs??-1}[k];
+  if(V) P.sort((x,y)=>{ const u=V(x), v=V(y); return (typeof u==='string'? u.localeCompare(v,'ko') : v-u)*dir; });
+  const th=(key,label,cls='')=>`<th class="${cls} srt" onclick="rsPSort('${key}')">${label}${k===key?(dir===1?' ↓':' ↑'):''}</th>`;
+  return `${P.length?`<table class="aw-tbl"><thead><tr>${th('star','★','n')}${th('name','종목','l')}${th('cat','구분','l hm')}${th('cap','작성일 시총','hm')}${th('now','오늘 시총')}${th('chg','변화')}${th('rs','RS','hm')}<th></th></tr></thead><tbody>
     ${P.map(p=>`<tr class="rw" onclick="${p.code?`openCompany('${p.code}','${jsq(p.name)}')`:`toast('종목코드를 못 찾았어요')`}">
       <td class="n"><span role="button" class="rs-star ${p.star?'on':''}" onclick="event.stopPropagation();rsStar(${a},${p.i})">${p.star?'★':'☆'}</span></td>
-      <td class="l"><div class="nm">${esc(p.name)}</div>${p.note?`<div class="ds">${esc(p.note)}</div>`:''}</td>
+      <td class="l"><div class="nm">${esc(p.name)}${p.code?` <a class="rs-nv" style="font-size:11px;font-weight:500" href="${naver(p.code)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">N증권</a>`:''}</div>${p.note?`<div class="ds">${esc(p.note)}</div>`:''}</td>
       <td class="l hm ds">${esc(p.cat||'')}</td>
       <td class="num hm">${p.capAt?jo(p.capAt):'-'}</td><td class="num">${p.now?jo(p.now):'-'}</td>
       <td class="num" style="white-space:nowrap">${p.chg!=null?sgn1(p.chg):'<span class="ds">-</span>'}</td><td class="num hm">${p.rs??''}</td>
@@ -1691,6 +1709,10 @@ function rsPickTable(r,id){
     </tbody></table>`:'<div class="placeholder" style="margin-top:12px">아직 종목이 없어요</div>'}
     <div class="term-in"><input class="inp" id="rsPkN" placeholder="종목명 (예: 삼성SDI)" list="rsStockList"><input class="inp" id="rsPkC" placeholder="구분 (예: 셀 · 양극재)"><button class="smallbtn" onclick="rsPickAdd(${a})">종목 추가</button></div>
     <datalist id="rsStockList">${stockIdx().slice(0,4000).map(s=>`<option value="${esc(s.name)}">`).join('')}</datalist>`;
+}
+function rsPSort(key){
+  const S=state.rs; if(S.psort!==key){ S.psort=key; S.pdir=1; } else if((S.pdir||1)===1) S.pdir=-1; else { S.psort=''; S.pdir=1; }
+  const y=scrollY; renderResearch(); scrollTo(0,y);
 }
 let _stockIdx=null;
 function stockIdx(){
