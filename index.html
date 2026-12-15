@@ -58,6 +58,7 @@ async function load(){
 window.FB = {
   uid: () => uid,
   async read(p){ const x=await getDoc(ref(p)); return x.exists()? x.data() : null; },
+  async readCol(p){ const q=await getDocs(collection(db, `users/${uid}/${p}`)); return q.docs.map(d=>({id:d.id, data:d.data()})); },
   write,
   async signIn(){
     const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt:'select_account' });
@@ -517,13 +518,40 @@ b.star{font-size:12px}
 .wsec>summary h4{margin:0}.wsec[open] .tri{transform:rotate(90deg)}.wsec .tri{font-size:10px;color:var(--ink3);transition:transform .2s}
 .wsec .aw-body{font-size:13.5px}
 .cw-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+/* 상단 날짜 · 디자인 · 버전 */
+.datep{padding:0 4px;gap:2px}
+.datep button{width:24px;height:28px;border-radius:7px;font-size:16px;color:var(--ink2)}
+.datep button:hover:not(:disabled){background:var(--soft)}
+.datep button:disabled{opacity:.3;cursor:default}
+.datep .tdy{color:var(--up);font-weight:800}
+.verline{text-align:center;font-size:11px;color:var(--ink3);padding:26px 0 30px}
+.cd.today,.bc.today{box-shadow:inset 0 0 0 2px var(--accent)!important}
+.cd.today .n,.bc.today .n{color:var(--accent)!important;font-weight:900!important;font-size:13px}
+.cd.today .n::after,.bc.today .n::after{content:" 오늘";font-size:9px;font-weight:800}
+.cd.fill,.bc.fill{cursor:pointer}
+.cd.fill:hover,.bc.fill:hover{box-shadow:inset 0 0 0 1px var(--accent2)}
+.cd.fill:hover .n::before,.bc.fill:hover .n::before{content:"+ ";color:var(--accent)}
+.dz{margin-top:18px}.dz .lbl{font-size:13px;color:var(--ink3);margin-bottom:10px}
+.sws{display:flex;gap:12px;flex-wrap:wrap}
+.sw2{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+.sw2.on{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
+.dz .cur{font-size:14px;font-weight:600;margin-top:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:15px;color:var(--ink2)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:700}
+html[data-card="modern"]{--r:10px}
+html[data-card="modern"] .card,html[data-card="modern"] .box,html[data-card="modern"] .list,html[data-card="modern"] .stat{box-shadow:none;border:1px solid var(--line)}
+html[data-card="gowun"]{--r:20px}
+html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .aw-h1{letter-spacing:0}
+@media (max-width:640px){.datep #hdrDate{font-size:12px}}
 </style>
 </head>
 <body>
 
 <header class="top"><div class="wrap">
   <div class="brand"><h1>키워드 노트</h1><span>매일 오른 회사를 공부하는 노트</span></div>
-  <div class="pills"><span class="pill" id="syncPill"><i class="dot"></i>샘플 데이터</span><button class="pill" onclick="go('set')">설정</button><button class="pill" onclick="exportJson()">백업</button><button class="pill" id="authPill" onclick="authToggle()">로그인</button></div>
+  <div class="pills"><span class="pill" id="syncPill"><i class="dot"></i>샘플 데이터</span><span class="pill datep"><button id="hdrPrev" onclick="hdrMove(-1)" aria-label="이전 날">‹</button><span id="hdrDate" class="num"></span><button id="hdrNext" onclick="hdrMove(1)" aria-label="다음 날">›</button></span><button class="pill" onclick="openDesign()">디자인</button><button class="pill" onclick="go('set')">설정</button><button class="pill" onclick="exportJson()">백업</button><button class="pill" id="authPill" onclick="authToggle()">로그인</button></div>
 </div></header>
 <div class="tabs-wrap"><div class="wrap"><nav class="tabs" id="tabs">
   <button data-v="home" class="on">홈</button>
@@ -552,6 +580,7 @@ b.star{font-size:12px}
   <section class="view" id="v-watch"><div class="empty"><div class="ic">⭐</div><b>관심종목</b>관심종목 자동 트래킹 공간입니다.<br>다음 단계에서 열립니다.</div></section>
   <section class="view" id="v-set"></section>
 </main>
+<footer class="verline num" id="verLine"></footer>
 
 <div class="dim" id="dim"></div>
 <div class="sheet" id="sheet"></div>
@@ -561,9 +590,9 @@ b.star{font-size:12px}
 /* =========================================================
    설정값 (2차: 설정 탭에서 수정)
    ========================================================= */
-const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', channels:['',''] };
+const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 10:09';
+var BUILD='2026-12-15 10:17';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -750,19 +779,20 @@ const latestDate = () => dataStore.dayKeys().filter(k=>!dataStore.day(k).manual)
    ========================================================= */
 function savedCount(date){ return dataStore.stocks(date).filter(s=>dataStore.answer(date,s.code).saved).length; }
 function renderHome(){
-  const date = latestDate(), A = analyze(date), total = A.stocks.length, sv = savedCount(date);
+  const date = (dataStore.day(state.date)&&!dataStore.day(state.date).manual)? state.date : latestDate(), A = analyze(date), total = A.stocks.length, sv = savedCount(date);
+  const cy=+date.slice(0,4), cm=+date.slice(5,7)-1;
   const groups = [...A.lead, ...A.strong];
   const maxR = Math.max(...groups.map(g=>g.avgRate), 1);
   const leadNames = A.lead.map(l=>l.theme).join(' · ');
-  const decDays = dataStore.dayKeys().filter(k=>k.startsWith('2026-12')).length;
-  const top3 = monthTop(2026,11).slice(0,3);
+  const decDays = dataStore.dayKeys().filter(k=>k.startsWith(date.slice(0,7))).length;
+  const top3 = monthTop(cy,cm).slice(0,3);
   syncReview(); const n7 = REVIEW_SAMPLE.d7.length, n30 = REVIEW_SAMPLE.d30.length;
   document.getElementById('v-home').innerHTML = `
   <div class="stats">
-    <button class="stat main" onclick="go('kw','today')"><div class="k">오늘 급등 · ${fmtDate(date).slice(5)} (${dowOf(date)})</div><div class="v num">${total}<small>종목</small></div><div class="d">+9% 이상 · 거래대금 500억↑</div></button>
+    <button class="stat main" onclick="go('kw','today')"><div class="k">${date===CONFIG.today?'오늘 급등':'급등'} · ${fmtDate(date).slice(5)} (${dowOf(date)})</div><div class="v num">${total}<small>종목</small></div><div class="d">+9% 이상 · 거래대금 500억↑</div></button>
     <div class="stat"><div class="k">주도 테마</div><div class="v num">${A.lead.length}<small>개</small></div><div class="d">${esc(leadNames||'없음')}</div></div>
     <div class="stat"><div class="k">카드 저장</div><div class="v num">${sv}<small>/${total}</small></div><div class="d">회사 공부 진행률</div></div>
-    <div class="stat"><div class="k">12월 기록</div><div class="v num">${decDays}<small>일</small></div><div class="d">복습 대기 ${n7+n30}개</div></div>
+    <div class="stat"><div class="k">${cm+1}월 기록</div><div class="v num">${decDays}<small>일</small></div><div class="d">복습 대기 ${n7+n30}개</div></div>
   </div>
   ${collectorLine()}
 
@@ -783,7 +813,7 @@ function renderHome(){
           <div class="row"><span>회사 공부 카드 저장</span><b class="num">${sv} / ${total}</b></div>
           <div class="ptrack"><b style="width:${total?sv/total*100:0}%"></b></div>
         </div>
-        <button class="btn" onclick="go('kw','today')">오늘 카드 정리하기</button>
+        <button class="btn" onclick="state.date='${date}';go('kw','today')">카드 정리하기</button>
       </div>
     </details>
 
@@ -796,7 +826,7 @@ function renderHome(){
   </div>
   <div>
     <details class="box" open><summary><span class="tri">▶</span><h2>주도 테마 캘린더</h2><span class="badge num">${decDays}일</span><span class="r" onclick="event.preventDefault();go('kw','calendar')" style="color:var(--accent)">전체 캘린더 →</span></summary>
-      <div class="in">${renderMiniCal(2026,11)}
+      <div class="in">${renderMiniCal(cy,cm)}
         <p style="font-size:12px;color:var(--ink3);margin-top:10px">칸 글자 = 그날 1위 주도 테마 · 점 = 추가 주도 테마 · 색이 진할수록 평균 등락률 높음</p></div>
     </details>
 
@@ -825,7 +855,8 @@ function renderMiniCal(y,m){
     const key = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, dw=(first+d-1)%7;
     const A = dataStore.day(key)? analyze(key) : null, top = A&&A.lead[0];
     const cls = ['cd', top?'has':'', key===CONFIG.today?'today':'', (dw===0||dw===6)?'wk':''].join(' ');
-    h += `<div class="${cls}" ${top&&!dataStore.day(key).manual?`onclick="openDate('${key}')"`:''}>
+    const canFill = key<=CONFIG.today && dw!==0 && dw!==6 && !(top&&!dataStore.day(key).manual);
+    h += `<div class="${cls}${canFill?' fill':''}" ${top&&!dataStore.day(key).manual?`onclick="openDate('${key}')"`:canFill?`onclick="openFill('${key}')" title="종목 채우기"`:''}>
       <span class="n num">${d}</span>
       ${top?`<span class="lb" style="background:${heat(top.avgRate)}22;color:${heat(top.avgRate)}">${esc(top.theme)}</span><span class="dots">${A.lead.slice(1,4).map(()=>'<i></i>').join('')}</span>`:''}
     </div>`;
@@ -1243,14 +1274,15 @@ const REQ={};
 function reqText(id){
   const r=REQ[id]; if(!r) return '';
   const s=Math.floor((Date.now()-r.t0)/1000), el=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
-  if(r.st==='error') return `<span style="color:var(--up)">⚠ 실패 — ${esc(r.err)}</span>`;
+  if(r.st==='error') return `<span style="color:var(--up)">⚠ 실패 — ${esc(r.err)} · 버튼을 다시 누르면 다시 시도해요</span>`;
   if(r.st==='done') return '✓ 완료했어요';
-  if(r.st==='run') return `⏳ 노트북에서 가져오는 중… ${el} 경과 (보통 10초 안팎)`;
+  if(r.st==='run') return `⏳ 노트북에서 처리 중${r.prog?' · '+esc(r.prog):''}… ${el} 경과`;
   return s>120? `⏳ ${el} 째 대기 중 — 노트북이 꺼져 있거나 자동 처리가 아직 켜져 있지 않아요. 노트북에서 처리되면 바로 바뀝니다.` : `⏳ 요청 보냄 · 노트북 응답 기다리는 중 ${el}`;
 }
 setInterval(()=>{ for(const id in REQ){ const e=document.getElementById('req-'+id); if(e) e.innerHTML=reqText(id); } },1000);
 function errWhy(e){
   e=String(e||'');
+  if(/텔레그램/.test(e)) return e.slice(0,140);
   if(/limit|usage|한도|rate|overloaded|429/i.test(e)) return '사용량 한도(토큰 부족)예요. 한도가 풀린 뒤 다시 눌러 주세요';
   if(/40[34]|주소/.test(e)) return '앤트위키 페이지를 열 수 없어요 ('+e.slice(0,60)+')';
   if(/timeout|timed out|Connection|Max retries/i.test(e)) return '앤트위키 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요';
@@ -1258,13 +1290,16 @@ function errWhy(e){
 }
 function antReqSend(id,data,done){
   const at=new Date().toISOString(); REQ[id]={t0:Date.now(),st:'wait'};
-  cloudWrite([{p:`antReq/${id}`, d:{...data,status:'wait',at}}]);
+  cloudWrite([{p:`antReq/${id}`, d:{...data,status:'wait',at}}]); reqPoll(id,at,done);
+}
+function reqPoll(id,at,done){
   (function poll(n){ if(n>150) return; setTimeout(async()=>{ try{
     const r=await FB.read(`antReq/${id}`), R=REQ[id];
     if(r&&r.at===at){
-      if(r.status==='run') R.st='run';
+      if(r.status==='run'){ R.st='run'; R.prog=r.progress||''; }
       if(r.status==='done'){ R.st='done'; await done(); snapSave(); if(state.view==='sector') renderSector(); setTimeout(()=>delete REQ[id],5000); return; }
       if(r.status==='error'){ R.st='error'; R.err=errWhy(r.error); if(state.view==='sector') renderSector(); return; } }
+      else if(r&&r.at&&r.at>at) return;
   }catch(e){} poll(n+1); }, n<20?3000:8000); })(0);
 }
 function antMembers(i){
@@ -1336,7 +1371,8 @@ function openDate(key){
     <div class="rank">${[...A.lead,...A.strong].map(g=>`<div class="it" style="grid-template-columns:auto 1fr auto;gap:10px">
       <span class="tag ${g.type}" style="font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px">${g.type==='lead'?'주도':'산업'}</span>
       <span class="t">${esc(g.theme)}<small class="num">${g.count}종목 · 평균 ${eok(g.avgValue)}</small></span><span class="r num">${pct(g.avgRate)}</span></div>`).join('')}</div>
-    <button class="btn" onclick="closeSheet();state.date='${key}';go('kw','today')">이 날 카드 보기</button>`);
+    ${reasonPanel(key)}
+    <button class="btn" onclick="closeSheet();state.date='${key}';go('kw','today')">이 날 카드 보기</button>`); reqResume('r_'+key);
 }
 
 /* =========================================================
@@ -1359,6 +1395,7 @@ function go(v,sub){
   if(v==='kw') renderKw();
   if(v==='sector') renderSector();
   if(v==='watch') renderWatch();
+  hdrUpd();
   if(v==='set') renderSettings();
   window.scrollTo({top:0,behavior:'instant'});
 }
@@ -1392,7 +1429,8 @@ function renderCalendar(){
     const key = `${pre}-${String(d).padStart(2,'0')}`, A = dataStore.day(key)?analyze(key):null;
     const lead = A?A.lead:[];
     const cls = ['bc', lead.length?'has':'', key===state.cal.sel?'sel':'', key===CONFIG.today?'today':''].join(' ');
-    h += `<div class="${cls}" ${lead.length?`onclick="state.cal.sel='${key}';renderCalendar()"`:''}>
+    const dw2=new Date(key+'T00:00:00').getDay(), canFill=!lead.length&&key<=CONFIG.today&&dw2!==0&&dw2!==6;
+    h += `<div class="${cls}${canFill?' fill':''}" ${lead.length?`onclick="state.cal.sel='${key}';renderCalendar()"`:canFill?`onclick="openFill('${key}')" title="종목 채우기"`:''}>
       <span class="n num">${d}</span>
       ${lead.slice(0,2).map(l=>`<span class="chip" style="background:${heat(l.avgRate)}22;color:${heat(l.avgRate)}">${esc(l.theme)} ${l.count}</span>`).join('')}
       ${lead.length>2?`<span class="chip more">+${lead.length-2}</span>`:''}
@@ -1414,7 +1452,7 @@ function calDetail(key){
   const A = analyze(key), manual = dataStore.day(key).manual;
   const groups = [...A.lead, ...A.strong];
   return `<h3 class="num">${+key.slice(5,7)}월 ${+key.slice(8)}일 (${dowOf(key)})</h3>
-    <div class="dsub">${manual?'엑셀 기록에서 가져온 날 · 종목 상세 없음':`급등 ${A.stocks.length}종목 · 주도 ${A.lead.length} · 산업 강세 ${A.strong.length}`}</div>
+    <div class="dsub">${manual?`엑셀 기록에서 가져온 날 · 종목 상세 없음 <button class="lnk" onclick="openFill('${key}')">종목 채우기</button>`:`급등 ${A.stocks.length}종목 · 주도 ${A.lead.length} · 산업 강세 ${A.strong.length}`}</div>
     <div class="sec-label">테마</div>
     <div class="rank">${groups.map(g=>`<div class="it" style="grid-template-columns:auto 1fr auto;gap:10px">
       <span class="tag ${g.type}">${g.type==='lead'?'주도':'산업'}</span>
@@ -1517,15 +1555,165 @@ function defaultDict(){
   if(m['전력|변압기']) m['전력|변압기'].aliases='전력인프라'; return Object.values(m);
 }
 function getDict(){ return dataStore.dict() || defaultDict(); }
-function applyTone(){ document.documentElement.dataset.tone = CONFIG.tone; }
+/* =========================================================
+   디자인 창 (메인 색 · 글씨와 카드 · 화면)
+   ========================================================= */
+const COLORS = [['ink','잉크','#2D3E5C'],['terra','테라코타','#B5573A'],['wine','버건디','#7A2E45'],['mustard','머스터드','#A06A1A'],['green','그린','#1F7550']];
+const FONTS = [['neutral','뉴트럴','"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif',''],
+  ['modern','모던','"IBM Plex Sans KR","Pretendard Variable",Pretendard,system-ui,sans-serif','https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap'],
+  ['gowun','고운','"Gowun Dodum","Pretendard Variable",Pretendard,system-ui,sans-serif','https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap']];
+function applyTone(){
+  const R=document.documentElement, mode=CONFIG.mode||(CONFIG.tone==='A'?'dark':'light');
+  R.dataset.tone = mode==='dark'? 'A' : (CONFIG.tone==='B'&&!CONFIG.color? 'B' : 'C');
+  const col=(COLORS.find(c=>c[0]===CONFIG.color)||(CONFIG.color?COLORS[0]:null));
+  ['--accent','--accent2','--accent-soft'].forEach(v=>R.style.removeProperty(v));
+  if(col){ const c=mode==='dark'? `color-mix(in srgb, ${col[2]} 70%, white)` : col[2];
+    R.style.setProperty('--accent',c); R.style.setProperty('--accent2',`color-mix(in srgb, ${c} 65%, ${mode==='dark'?'black':'white'})`);
+    R.style.setProperty('--accent-soft',`color-mix(in srgb, ${c} ${mode==='dark'?22:11}%, var(--paper))`); }
+  const f=FONTS.find(x=>x[0]===CONFIG.font)||FONTS[0];
+  if(f[3]&&!document.querySelector(`link[data-font="${f[0]}"]`)){ const l=document.createElement('link'); l.rel='stylesheet'; l.href=f[3]; l.dataset.font=f[0]; document.head.appendChild(l); }
+  document.body&&(document.body.style.fontFamily=f[2]); R.dataset.card=f[0];
+}
+function designSet(k,v){ CONFIG[k]=v; if(k==='mode') CONFIG.tone=v==='dark'?'A':'C'; if(k==='color'&&CONFIG.tone==='B') CONFIG.tone='C'; applyTone(); saveConfig(); openDesign(true); }
+function openDesign(again){
+  const mode=CONFIG.mode||(CONFIG.tone==='A'?'dark':'light'), cur=COLORS.find(c=>c[0]===CONFIG.color)||COLORS[0], font=CONFIG.font||'neutral';
+  const html=`<div class="ph"><h2>디자인</h2></div>
+    <div class="dz"><div class="lbl">메인 색</div><div class="sws">${COLORS.map(c=>`<button class="sw2${cur[0]===c[0]?' on':''}" style="background:${c[2]}" title="${c[1]}" onclick="designSet('color','${c[0]}')"></button>`).join('')}</div>
+      <div class="cur" style="color:${cur[2]}">현재: ${cur[1]}</div></div>
+    <div class="dz"><div class="lbl">글씨와 카드</div><div class="chips">${FONTS.map(f=>`<button class="chip${font===f[0]?' on':''}" style="font-family:${f[2].replace(/"/g,"'")}" onclick="designSet('font','${f[0]}')">${f[1]}</button>`).join('')}</div></div>
+    <div class="dz"><div class="lbl">화면</div><div class="chips"><button class="chip${mode==='light'?' on':''}" onclick="designSet('mode','light')">밝게</button><button class="chip${mode==='dark'?' on':''}" onclick="designSet('mode','dark')">어둡게</button></div></div>
+    <div class="note">선택은 저장되고, 로그인한 다른 기기에도 함께 적용됩니다.</div>`;
+  if(again&&document.getElementById('sheet').classList.contains('on')){ document.getElementById('sheet').innerHTML='<div class="grab"></div><button class="x" onclick="closeSheet()">✕</button>'+html; return; }
+  openSheet(html);
+}
+
+/* =========================================================
+   상단 날짜 (‹ 날짜 ›) — 홈·키워드가 함께 바뀜
+   ========================================================= */
+function recDays(){ return dataStore.dayKeys().filter(k=>!dataStore.day(k).manual); }
+function hdrUpd(){
+  const el=document.getElementById('hdrDate'); if(!el) return;
+  const k=recDays(), d=k.includes(state.date)? state.date : (k.slice(-1)[0]||CONFIG.today), i=k.indexOf(d);
+  el.innerHTML=`${d===CONFIG.today?'<b class="tdy">오늘</b> ':''}${+d.slice(5,7)}.${pad2(+d.slice(8))} (${dowOf(d)})`;
+  document.getElementById('hdrPrev').disabled=i<=0; document.getElementById('hdrNext').disabled=i<0||i>=k.length-1;
+}
+function hdrMove(n){
+  const k=recDays(), i=k.indexOf(state.date)+n; if(!k[i]) return;
+  state.date=k[i]; state.open.clear(); const y=+k[i].slice(0,4), m=+k[i].slice(5,7)-1; state.cal={...state.cal,y,m,sel:k[i]};
+  rerender(); hdrUpd();
+}
+
+/* =========================================================
+   빈 날짜 채우기 — HTS 순위표 붙여넣기 / 엑셀 첨부 / 직접 찾기
+   ========================================================= */
+const NOT_STOCK = /스팩|ETN|KODEX|TIGER|KBSTAR|ACE |SOL |RISE |HANARO|PLUS |ARIRANG|KOSEF|TIMEFOLIO|레버리지|인버스/;
+function fillRows(rows){
+  rows=rows.map(r=>r.map(c=>String(c==null?'':c).trim()));
+  const hi=rows.findIndex(r=>r.some(c=>/종목코드|^코드$/.test(c))&&r.some(c=>/등락률|등락율/.test(c)));
+  if(hi<0) throw new Error('머리줄(종목코드 · 종목명 · 등락률 · 거래대금)을 찾지 못했어요');
+  const H=rows[hi], ix=re=>H.findIndex(h=>re.test(h));
+  const iC=ix(/종목코드|^코드$/), iN=ix(/종목명/), iR=ix(/등락률|등락율/), iV=ix(/거래대금/);
+  if(iN<0||iV<0) throw new Error('종목명 또는 거래대금 열이 없어요');
+  const num=v=>parseFloat(String(v).replace(/[,%+\s]/g,'')), all=[];
+  rows.slice(hi+1).forEach(r=>{ const code=(r[iC]||'').replace(/^'/,'').trim(), name=r[iN]||''; if(!code||!name) return;
+    const rate=num(r[iR]), val=num(r[iV]); if(isNaN(rate)) return;
+    all.push({code:/^\d+$/.test(code)?code.padStart(6,'0'):code, name, changeRate:Math.round(rate*100)/100, tradingValue:isNaN(val)?0:val}); });
+  if(!all.length) throw new Error('종목 행을 읽지 못했어요');
+  const pick=all.filter(s=>s.changeRate>=CONFIG.minRate&&s.tradingValue>=CONFIG.minValue&&!NOT_STOCK.test(s.name));
+  return {all,pick};
+}
+let _fill=null;
+function openFill(key){
+  if(!isCloud()){ toast('로그인해야 채울 수 있어요'); return; }
+  _fill={key,pick:null};
+  openSheet(`<div class="ph"><h2 class="num">${fmtDate(key)}<small>${dowOf(key)}요일</small></h2><div class="bs">이 날 급등 종목 채우기</div></div>
+    <div class="sec-label">① 순위표 붙여넣기 · 엑셀 첨부</div>
+    <div class="note">HTS 등락률 순위표를 머리줄(순위·종목코드·종목명·등락률·거래대금…)째로 복사해 붙여넣으세요. 등락률 ${CONFIG.minRate}% 이상 · 거래대금 ${Math.round(CONFIG.minValue/100)}억 이상만 골라 저장합니다(거래대금은 백만 원 단위로 읽어요). 토큰은 쓰지 않아요.</div>
+    <textarea class="memo-ta" id="fillTxt" rows="6" style="margin-top:10px" placeholder="여기에 붙여넣기"></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="smallbtn" onclick="fillPaste()">붙여넣은 표 읽기</button><button class="smallbtn" onclick="fillFile()">엑셀 파일 첨부</button></div>
+    <div id="fillPrev"></div>
+    <div class="sec-label">② 리스트가 없을 때 · 직접 찾기</div>
+    <div class="note">노트북 수집 프로그램이 키움에서 이 날 전체 종목을 훑어 급등주를 찾고, 이유·카드까지 채웁니다. 노트북이 켜져 있을 때 처리되고 15분 안팎 걸려요(AI 요약에 토큰 사용). 요청은 저장돼 있어 노트북이 나중에 켜져도 이어서 처리돼요.</div>
+    <button class="btn ghost" style="margin-top:10px" onclick="scanAsk('${key}')">키움에서 직접 찾기</button>
+    <div class="req" id="req-s_${key}">${reqText('s_'+key)}</div>`);
+  reqResume('s_'+key);
+}
+function fillPaste(){
+  const t=document.getElementById('fillTxt').value; if(!t.trim()){ toast('붙여넣은 내용이 없어요'); return; }
+  try{ const rows=t.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.includes('\t')? l.split('\t') : l.trim().split(/\s{2,}/)); fillShow(fillRows(rows)); }
+  catch(e){ toast(e.message); }
+}
+function fillFile(){
+  const i=document.createElement('input'); i.type='file'; i.accept='.xlsx,.xlsm,.xls,.csv';
+  i.onchange=async()=>{ const f=i.files&&i.files[0]; if(!f) return;
+    try{ await loadXLSX(); const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      if(wb.SheetNames.some(n=>n.includes('데일리'))){ closeSheet(); setTimeout(()=>previewExcel(f).catch(e=>toast(e.message)),300); return; }
+      const ws=wb.Sheets[wb.SheetNames[0]]; fillShow(fillRows(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}))); }
+    catch(e){ toast(e.message||'파일을 읽지 못했어요'); } };
+  i.click();
+}
+function fillShow(r){
+  _fill.pick=r.pick;
+  document.getElementById('fillPrev').innerHTML=`<div class="sec-label">미리보기 · ${r.all.length}종목 중 ${r.pick.length}종목</div>
+    <div class="mini-list">${r.pick.map(s=>`<div class="row"><span>${esc(s.name)} <small class="num">${esc(s.code)}</small></span><span class="num"><b style="color:var(--up)">${pct(s.changeRate)}</b> · ${eok(s.tradingValue)}</span></div>`).join('')||'<div class="row"><span>조건에 맞는 종목이 없어요</span><span></span></div>'}</div>
+    ${r.pick.length?`<button class="btn" style="margin-top:10px" onclick="fillSave()">${r.pick.length}종목 저장</button>`:''}`;
+}
+function fillSave(){
+  const {key,pick}=_fill||{}; if(!pick||!pick.length||!isCloud()) return;
+  const ops=[]; let day=DB.c.days[key];
+  if(!day||day.manual){ day={...dayDoc({date:key}), stocks:[]}; DB.c.days[key]=day; ops.push({p:`days/${key}`, d:dayDoc(day)}); }
+  pick.forEach(s=>{ const theme=matchTheme([s.name]), base={...s, industry:'', theme:theme||'', themeStatus:theme?'ok':'review', reason:[], keywords:[], source:'paste'};
+    const i=day.stocks.findIndex(x=>x.code===s.code);
+    if(i>=0){ day.stocks[i]={...day.stocks[i], changeRate:s.changeRate, tradingValue:s.tradingValue}; ops.push({p:`days/${key}/stocks/${s.code}`, d:{changeRate:s.changeRate, tradingValue:s.tradingValue}, merge:true}); }
+    else { day.stocks.push(stockFromFs(s.code,{...base, sources:[], answer:{}})); ops.push({p:`days/${key}/stocks/${s.code}`, d:{...base, sources:[]}, merge:true}); } });
+  cloudWrite(ops); state.date=key; rerender(); hdrUpd(); toast(`${pick.length}종목을 저장했어요`);
+  openReason(key);
+}
+
+/* ---- 왜 올랐는지 찾기 (텔레그램 → 없으면 인터넷) ---- */
+function noReason(key){ return (dataStore.stocks(key)||[]).filter(s=>!(s.reason&&s.reason.length)); }
+function reasonPanel(key){
+  const n=noReason(key).length, tot=(dataStore.stocks(key)||[]).length; if(!tot) return '';
+  return `<div class="sec-label">왜 올랐는지 찾기</div>
+    <div class="note">${n?`이유가 비어 있는 종목 ${n}개`:'모든 종목에 이유가 있어요. 다시 찾으면 새 내용으로 바뀝니다.'} · 노트북이 켜져 있을 때 처리되고, 요청은 저장돼 있어 꺼져 있어도 사라지지 않아요(AI 정리에 토큰 사용).</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="smallbtn" onclick="reasonAsk('${key}','telegram')">텔레그램에서 찾기</button><button class="smallbtn" onclick="reasonAsk('${key}','web')">인터넷에서 찾기</button></div>
+    <div class="req" id="req-r_${key}">${reqText('r_'+key)}</div>`;
+}
+function openReason(key){
+  setTimeout(()=>{ openSheet(`<div class="ph"><h2 class="num">${fmtDate(key)}<small>${dowOf(key)}요일</small></h2><div class="bs">급등 ${(dataStore.stocks(key)||[]).length}종목 저장됨</div></div>${reasonPanel(key)}
+    <div class="note" style="margin-top:12px">텔레그램에서 못 찾은 종목은 자동으로 인터넷(뉴스)에서 다시 찾아요. 실패하면 이유가 여기 표시되고, 버튼을 다시 누르면 다시 시도합니다.</div>
+    <button class="btn" style="margin-top:12px" onclick="closeSheet();state.date='${key}';go('kw','today')">이 날 카드 보기</button>`); reqResume('r_'+key); },350);
+}
+function reasonAsk(key,mode){
+  const rid='r_'+key; if(REQ[rid]&&(REQ[rid].st==='wait'||REQ[rid].st==='run')){ toast('이미 요청돼 있어요'); return; }
+  const codes=noReason(key).map(s=>s.code);
+  antReqSend(rid,{type:'reason',date:key,mode,codes:codes.length?codes:(dataStore.stocks(key)||[]).map(s=>s.code)}, ()=>reloadDay(key));
+  toast(mode==='web'?'인터넷에서 찾도록 요청했어요':'텔레그램에서 찾도록 요청했어요');
+}
+function scanAsk(key){
+  const rid='s_'+key; if(REQ[rid]&&(REQ[rid].st==='wait'||REQ[rid].st==='run')){ toast('이미 요청돼 있어요'); return; }
+  antReqSend(rid,{type:'scan',date:key}, ()=>reloadDay(key)); toast('직접 찾기를 요청했어요');
+}
+async function reloadDay(key){
+  const d=await FB.read(`days/${key}`), ss=await FB.readCol(`days/${key}/stocks`);
+  const day=dayDoc({...(d||{}), date:key}); day.stocks=ss.map(x=>stockFromFs(x.id,x.data)); DB.c.days[key]=day;
+  rerender(); hdrUpd(); toast(`${fmtDate(key)} 종목을 새로 불러왔어요`);
+}
+async function reqResume(id){   // 새로고침 뒤에도 저장된 요청 상태를 이어서 보여 줌
+  if(REQ[id]||!isCloud()||!window.FB||!FB.read) return;
+  try{ const r=await FB.read(`antReq/${id}`); if(!r||!['wait','run','error'].includes(r.status)) return;
+    REQ[id]={t0:Date.parse(r.at)||Date.now(), st:r.status, err:r.status==='error'?errWhy(r.error):'', prog:r.progress||''};
+    if(r.status!=='error') reqPoll(id,r.at,()=>reloadDay(id.slice(2)));
+  }catch(e){}
+}
+
 function loadConfig(){ const c=dataStore.config(); if(c) Object.assign(CONFIG,c,{today:CONFIG.today}); applyTone(); }
-function saveConfig(){ const {minRate,minValue,leadCount,tone,channels}=CONFIG; dataStore.setConfig({minRate,minValue,leadCount,tone,channels:[...channels]}); }
+function saveConfig(){ const {minRate,minValue,leadCount,tone,color,font,mode,channels}=CONFIG; dataStore.setConfig({minRate,minValue,leadCount,tone,color,font,mode,channels:[...channels]}); }
 function renderSettings(){
   const tones = [['C','기존 사이트 톤','가계부·레시피와 같은 남색',['#F3F3F0','#FFFFFF','#2D3E5C']],['A','증권앱 다크','검은 배경, 높은 대비',['#0F1115','#191C22','#4C7BD9']],['B','라이트 공부노트','아이보리 종이 느낌',['#FAF7F0','#FFFEFA','#5A4632']]];
   document.getElementById('v-set').innerHTML = `
-  <details class="box" open><summary><span class="tri">▶</span><h2>디자인 톤</h2></summary><div class="in">
-    <div class="tones">${tones.map(t=>`<button class="tone ${CONFIG.tone===t[0]?'on':''}" onclick="CONFIG.tone='${t[0]}';applyTone();saveConfig();renderSettings()">
-      <div class="sw">${t[3].map(c=>`<i style="background:${c}"></i>`).join('')}</div><b>${t[0]} · ${t[1]}</b><small>${t[2]}</small></button>`).join('')}</div>
+  <details class="box" open><summary><span class="tri">▶</span><h2>디자인</h2></summary><div class="in">
+    <div class="set-row"><span class="t">메인 색 · 글씨와 카드 · 밝게/어둡게<small>맨 위 '디자인' 버튼과 같아요</small></span><button class="smallbtn" onclick="openDesign()">디자인 바꾸기</button></div>
   </div></details>
 
   <details class="box" open><summary><span class="tri">▶</span><h2>추출 기준</h2><span class="r" style="color:var(--ink3);font-weight:500">바꾸면 판정 즉시 반영</span></summary><div class="in">
@@ -1748,7 +1936,7 @@ function syncUI(){
 }
 window.addEventListener('online',()=>{ syncUI(); flush(); });
 window.addEventListener('offline',syncUI);
-function rerender(){ if(state.view==='home') renderHome(); else if(state.view==='kw') renderKw(); else if(state.view==='sector') renderSector(); else if(state.view==='set') renderSettings(); }
+function rerender(){ hdrUpd(); if(state.view==='watch') renderWatch(); if(state.view==='home') renderHome(); else if(state.view==='kw') renderKw(); else if(state.view==='sector') renderSector(); else if(state.view==='set') renderSettings(); }
 function fixDate(){ const k=dataStore.dayKeys().filter(k=>!dataStore.day(k).manual); if(k.length&&!k.includes(state.date)) state.date=k[k.length-1]; }
 function applyCloudConfig(){ Object.assign(CONFIG, JSON.parse(JSON.stringify(CONFIG_DEFAULT)), DB.c.settings||{}, {today:CONFIG.today}); applyTone(); }
 
@@ -2167,7 +2355,7 @@ function themeFixSave(){
 
 bootFromSnapshot();
 loadConfig();
-state.date=latestDate()||state.date; fixDate();
+state.date=latestDate()||state.date; fixDate(); document.getElementById('verLine').textContent='키워드 노트 · 버전 '+BUILD; setTimeout(hdrUpd,0);
 renderHome();
 syncUI();
 updateFixCount();
