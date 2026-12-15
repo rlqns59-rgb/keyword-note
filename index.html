@@ -592,6 +592,27 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .links .lk span{font-size:11px;color:var(--ink3)}.links .lk:hover{background:var(--line)}
 .lk-row{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-top:8px}
 @media (max-width:640px){.lk-row{grid-template-columns:1fr auto}.lk-row input:nth-child(2){grid-column:1/-1;grid-row:2}}
+
+.rs-st{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.rs-st.ok{background:var(--ok-bg);color:var(--ok)}.rs-st.warn{background:var(--warn-bg);color:var(--warn)}.rs-st.lead{background:var(--lead-bg);color:var(--lead)}
+.rs-body{font-size:15px;line-height:1.75;color:var(--ink);margin-top:12px}
+.rs-body p{margin:10px 0}.rs-body b{font-weight:800}
+.rs-h4{font-size:16px;font-weight:800;margin:20px 0 6px;letter-spacing:-.02em}
+.rs-ul{margin:8px 0 8px 20px}.rs-ul li{margin:3px 0}
+.rs-tw{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px}
+.rs-tbl{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.6}
+.rs-tbl th{background:var(--soft);font-weight:700;text-align:left;white-space:nowrap}
+.rs-tbl th,.rs-tbl td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;min-width:70px}
+.rs-tbl tr:last-child td{border-bottom:0}
+.rs-fig{margin:14px 0;text-align:center}.rs-fig img{max-width:100%;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;min-height:40px;background:var(--soft)}
+.rs-fig figcaption{font-size:12px;color:var(--ink3);margin-top:4px}.rs-fig.miss img{display:none}.rs-fig.miss figcaption::before{content:'(그림을 불러오지 못했어요) '}
+#zoom{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}#zoom.on{display:flex}#zoom img{max-width:100%;max-height:100%;border-radius:8px}
+.rs-checks{margin-top:10px}.rs-ck{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.rs-ck input{margin-top:5px;accent-color:var(--accent)}.rs-ck span{flex:1}.rs-ck.on span{color:var(--ink3)}.rs-ck small{color:var(--ok);font-size:11px}
+.rs-star{font-size:16px;color:var(--ink3);cursor:pointer}.rs-star.on{color:#E0A100}
+.rs-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.rs-tools label{cursor:pointer}
+.rs-ta{font-family:inherit;font-size:14px;line-height:1.6}
+.rs-ment{font-size:13px;background:var(--accent-soft);border-radius:10px;padding:9px 12px;margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 </style>
 </head>
 <body>
@@ -603,7 +624,8 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 <div class="tabs-wrap"><div class="wrap"><nav class="tabs" id="tabs">
   <button data-v="home" class="on">홈</button>
   <button data-v="kw">키워드</button>
-  <button data-v="sector">섹터</button>
+  <button data-v="sector">섹터맵</button>
+  <button data-v="research">섹터리서치</button>
   <button data-v="watch">관심종목</button>
   <button data-v="set">설정</button>
 </nav></div></div>
@@ -624,6 +646,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
     <div id="kwBody"></div>
   </section>
   <section class="view" id="v-sector"></section>
+  <section class="view" id="v-research"></section>
   <section class="view" id="v-watch"><div class="empty"><div class="ic">⭐</div><b>관심종목</b>관심종목 자동 트래킹 공간입니다.<br>다음 단계에서 열립니다.</div></section>
   <section class="view" id="v-set"></section>
 </main>
@@ -639,7 +662,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 11:07';
+var BUILD='2026-12-15 11:53';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -818,7 +841,7 @@ function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.
 /* =========================================================
    상태
    ========================================================= */
-const state = { view:'home', sub:'today', date:'2026-12-03', sort:'theme', open:new Set(), q:'', cal:{y:2026,m:11,sel:null}, mon:{y:2026,m:11,sort:'days'}, revealed:{}, dict:{ind:null,q:'',cat:null,box:false}, sec:{ind:null,theme:null,q:'',sort:'dict',open:new Set()} };
+const state = { view:'home', sub:'today', date:'2026-12-03', sort:'theme', open:new Set(), q:'', cal:{y:2026,m:11,sel:null}, mon:{y:2026,m:11,sort:'days'}, revealed:{}, dict:{ind:null,q:'',cat:null,box:false}, sec:{ind:null,theme:null,q:'',sort:'dict',open:new Set()}, rs:{id:null,sort:'date',psort:''} };
 const latestDate = () => dataStore.dayKeys().filter(k=>!dataStore.day(k).manual).slice(-1)[0];
 
 /* =========================================================
@@ -1334,6 +1357,251 @@ function coMemoDel(el,code,name,id){
   const n=dataStore.secNotes()[secKey('co',code)]||{}; secNoteSet('co',code,{memos:(n.memos||[]).filter(m=>m.id!==id)}); coReopen(code,name,'지웠어요');
 }
 
+/* =========================================================
+   섹터 리서치 — users/{uid}/research/{id}, 이미지는 users/{uid}/images/{id}
+   ========================================================= */
+const RS_STATUS = {done:['완료','ok'], draft:['작성 중','warn'], recheck:['재점검 필요','lead']};
+function rsAll(){ return isCloud()&&DB.c.research? Object.entries(DB.c.research).map(([id,d])=>({id,...d})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')) : []; }
+function rsGet(id){ return isCloud()&&DB.c.research? DB.c.research[id] : null; }
+async function rsLoad(force){
+  if(!isCloud()||(!force&&DB.c.research)||DB._rsLoading) return;
+  DB._rsLoading=true;
+  try{ const L=await FB.readCol('research'); DB.c.research={}; L.forEach(x=>DB.c.research[x.id]=x.data); }
+  catch(e){ console.warn('research load',e); DB.c.research=DB.c.research||{}; }
+  DB._rsLoading=false;
+  if(state.view==='research') renderResearch(); else if(state.view==='sector') renderSector();
+}
+function rsPut(id,patch,del){
+  if(!isCloud()){ toast('로그인해야 저장돼요'); return; }
+  if(del){ delete DB.c.research[id]; cloudWrite([{p:`research/${id}`, del:true}]); return; }
+  const v={...(DB.c.research[id]||{}),...patch, updated:nowKst()}; DB.c.research[id]=v; cloudWrite([{p:`research/${id}`, d:v}]);
+}
+function rsStatus(r){ return r.status==='done'&&r.recheck&&r.recheck<=CONFIG.today? 'recheck' : (r.status||'draft'); }
+function rsCapNow(r){
+  if(!r.ind) return null;
+  const d=getDict(), codes=d.filter(x=>x.industry===r.ind&&x.theme).flatMap(x=>{ const ts=tstkOf(x.theme); return ts&&ts.stocks? ts.stocks.map(s=>s.code):[]; });
+  const st=statOf(codes); return st.qn? st.cap : null;
+}
+function rsPickRows(r){
+  return (r.picks||[]).map((p,i)=>{ const q=p.code&&quote(p.code), now=q?q[2]:null; return {...p, i, now, chg: now&&p.capAt? (now/p.capAt-1)*100 : null}; });
+}
+function rsScore(r){
+  const P=rsPickRows(r).filter(p=>p.chg!=null), top=P.filter(p=>p.star), use=top.length?top:P;
+  return use.length? {v:use.reduce((a,p)=>a+p.chg,0)/use.length, n:use.length, top:!!top.length} : null;
+}
+function rsGo(id,fromPop){ state.rs.id=id; if(!fromPop) history.pushState({view:'research',rs:id},''); renderResearch(); window.scrollTo({top:0,behavior:'instant'}); }
+
+/* ---- 간단 마크다운: 굵게·기울임·표·목록·이미지·링크 ---- */
+function mdInline(t){
+  return esc(t).replace(/&lt;br&gt;/g,'<br>')
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,'$1<i>$2</i>')
+    .replace(/(https?:\/\/[^\s<)]+)/g,'<a href="$1" target="_blank" rel="noopener">링크 ↗</a>');
+}
+function mdToHtml(md){
+  const L=String(md||'').replace(/\r/g,'').split('\n'), out=[]; let i=0;
+  while(i<L.length){
+    const s=L[i].trim();
+    if(!s){ i++; continue; }
+    let m;
+    if((m=s.match(/^!\[([^\]]*)\]\(img:([\w-]+)\)$/))){ out.push(`<figure class="rs-fig"><img data-img="${m[2]}" alt="" onclick="imgZoom(this)"><figcaption>${esc(m[1])}</figcaption></figure>`); i++; continue; }
+    if(s.startsWith('|')){
+      const rows=[]; while(i<L.length&&L[i].trim().startsWith('|')){ const r=L[i].trim(); i++;
+        if(/^\|[\s:|-]+\|$/.test(r)) continue;
+        const c=r.replace(/^\||\|$/g,'').split('|').map(x=>x.trim()); if(c.every(x=>!x)) continue; rows.push(c); }
+      if(rows.length){ const n=Math.max(...rows.map(r=>r.length));
+        out.push(`<div class="rs-tw"><table class="rs-tbl">${rows.map((r,j)=>`<tr>${Array.from({length:n},(_,k)=>{ const v=r[k]||''; return j===0?`<th>${mdInline(v)}</th>`:`<td>${mdInline(v)}</td>`; }).join('')}</tr>`).join('')}</table></div>`); }
+      continue;
+    }
+    if((m=s.match(/^#{1,6}\s*(.+)$/))){ out.push(`<h4 class="rs-h4">${mdInline(m[1].replace(/\*\*/g,''))}</h4>`); i++; continue; }
+    if(/^[-*•]\s+/.test(s)){ const it=[]; while(i<L.length&&/^[-*•]\s+/.test(L[i].trim())){ it.push(L[i].trim().replace(/^[-*•]\s+/,'')); i++; } out.push(`<ul class="rs-ul">${it.map(x=>`<li>${mdInline(x)}</li>`).join('')}</ul>`); continue; }
+    const p=[]; while(i<L.length&&L[i].trim()&&!/^(\||!\[|#|[-*•]\s)/.test(L[i].trim())){ p.push(mdInline(L[i].trim())); i++; }
+    if(p.length) out.push(`<p>${p.join('<br>')}</p>`); else i++;
+  }
+  return out.join('');
+}
+
+/* ---- 이미지: 줄여서 Firestore 문서 하나에 저장 ---- */
+const IMG={};
+function imgHydrate(root){
+  (root||document).querySelectorAll('img[data-img]:not([src])').forEach(async el=>{
+    const id=el.dataset.img;
+    if(!IMG[id]) IMG[id]=isCloud()? FB.read(`images/${id}`).then(d=>d&&d.d).catch(()=>null) : Promise.resolve(null);
+    const u=await IMG[id]; if(u) el.src=u; else el.closest('figure')?.classList.add('miss');
+  });
+}
+function imgZoom(el){ if(!el.src) return; const w=document.getElementById('zoom')||Object.assign(document.body.appendChild(document.createElement('div')),{id:'zoom'}); w.innerHTML=`<img src="${el.src}">`; w.className='on'; w.onclick=()=>w.className=''; }
+function imgShrink(file,max=1200){
+  return new Promise((ok,no)=>{ const fr=new FileReader(); fr.onerror=no; fr.onload=()=>{ const im=new Image(); im.onerror=no; im.onload=()=>{
+    const k=Math.min(1,max/im.width), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+    let q=.85, u=c.toDataURL('image/jpeg',q); while(u.length>700000&&q>.4){ q-=.1; u=c.toDataURL('image/jpeg',q); }
+    ok({d:u,w:c.width,h:c.height}); }; im.src=fr.result; }; fr.readAsDataURL(file); });
+}
+async function imgInsert(files,ta){
+  if(!isCloud()){ toast('로그인해야 그림을 저장할 수 있어요'); return; }
+  for(const f of files){ if(!/^image\//.test(f.type)) continue;
+    try{ toast('그림을 올리는 중…'); const x=await imgShrink(f), id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      await FB.write([{p:`images/${id}`, d:{...x, at:nowKst()}}]); IMG[id]=Promise.resolve(x.d);
+      const tag=`\n![](img:${id})\n`, a=ta.selectionStart??ta.value.length; ta.value=ta.value.slice(0,a)+tag+ta.value.slice(ta.selectionEnd??a); ta.selectionStart=ta.selectionEnd=a+tag.length;
+      ta.dispatchEvent(new Event('input')); toast('그림을 넣었어요');
+    }catch(e){ console.warn(e); toast('그림을 못 올렸어요. 연결을 확인해 주세요'); }
+  }
+}
+function imgPaste(e){ const f=[...(e.clipboardData?.files||[])]; if(f.length){ e.preventDefault(); imgInsert(f,e.target); } }
+function imgDrop(e){ const f=[...(e.dataTransfer?.files||[])]; if(f.length){ e.preventDefault(); imgInsert(f,e.target); } }
+function imgTools(taId){ return `<div class="rs-tools"><label class="smallbtn">🖼 그림 넣기<input type="file" accept="image/*" multiple hidden onchange="imgInsert([...this.files],document.getElementById('${taId}'));this.value=''"></label><span class="ds">캡처한 그림은 글 칸에 Ctrl+V로 붙여넣어도 돼요 · 커서 위치에 들어가요</span></div>`; }
+function mdArea(id,val,rows=14){ return `<textarea class="memo-ta rs-ta" id="${id}" rows="${rows}" onpaste="imgPaste(event)" ondrop="imgDrop(event)">${esc(val||'')}</textarea>${imgTools(id)}`; }
+
+/* ---- 목록 ---- */
+function renderResearch(){
+  const el=document.getElementById('v-research'); if(!el) return;
+  if(!isCloud()){ el.innerHTML=`<div class="empty"><div class="ic">📑</div><b>섹터 리서치</b>로그인하면 내가 공부한 섹터 리서치를 볼 수 있어요.</div>`; return; }
+  if(!DB.c.research){ el.innerHTML='<div class="empty"><div class="ic">⏳</div>리서치를 불러오는 중…</div>'; rsLoad(); return; }
+  if(state.rs.id&&rsGet(state.rs.id)) return renderRsDoc(el,state.rs.id);
+  state.rs.id=null;
+  const R=rsAll(), k=state.rs.sort||'date';
+  const val={score:r=>{const s=rsScore(r); return s?s.v:-1e9;}}[k]; if(val) R.sort((a,b)=>val(b)-val(a));
+  el.innerHTML=`<div class="aw-h1">섹터 리서치</div>
+    <div class="aw-sub">섹터 하나를 한 달 동안 — 왜·언제·무엇을 보고, 탑픽이 시장에서 선택받는지 점검해요</div>
+    <div class="sumline" style="margin-top:14px"><span>리서치 <b class="num">${R.length}</b>편</span><span>완료 <b class="num">${R.filter(r=>r.status==='done').length}</b></span>${qLabel()?`<span style="color:var(--ink3)">${qLabel()}</span>`:''}<button class="smallbtn" style="margin-left:auto" onclick="rsNew()">+ 새 리서치</button></div>
+    <div class="card aw-card" style="margin-top:10px">${R.length?`<table class="aw-tbl ind-tbl"><thead><tr><th class="n">#</th><th class="l">섹터 <span class="ds" style="font-weight:500">· 한 줄 결론</span></th><th onclick="state.rs.sort='date';renderResearch()">작성${k==='date'?' ↓':''}</th><th>상태</th><th onclick="state.rs.sort=state.rs.sort==='score'?'date':'score';renderResearch()">탑픽 성적${k==='score'?' ↓':''}</th></tr></thead><tbody>
+      ${R.map((r,j)=>{ const st=RS_STATUS[rsStatus(r)], sc=rsScore(r);
+        return `<tr class="rw" onclick="rsGo('${r.id}')"><td class="n num">${j+1}</td>
+        <td class="l"><div class="nm1"><span class="nm">${r.emoji?esc(r.emoji)+' ':'<i></i>'}${esc(r.title||'(제목 없음)')}</span><span class="ds1">${esc(r.summary||'')}</span></div></td>
+        <td class="num" style="white-space:nowrap">${esc((r.date||'').slice(0,7).replace('-','.'))}</td>
+        <td><span class="rs-st ${st[1]}">${st[0]}</span></td>
+        <td class="num" style="white-space:nowrap">${sc?sgn1(sc.v)+`<div class="ds">${sc.top?'탑픽':'분석 종목'} ${sc.n}개</div>`:'<span class="ds">-</span>'}</td></tr>`; }).join('')}
+      </tbody></table>`:'<div class="empty" style="padding:30px">아직 리서치가 없어요. + 새 리서치로 시작해 보세요</div>'}</div>`;
+}
+
+/* ---- 상세 ---- */
+function renderRsDoc(el,id){
+  const r=rsGet(id), st=RS_STATUS[rsStatus(r)], now=rsCapNow(r), sc=rsScore(r), ck=r.checks||[], B=r.blocks||[], a=`'${id}'`;
+  const capTxt= r.capAt? `${jo(r.capAt)}${now?` → ${jo(now)}`:''}` : (now?jo(now):'-');
+  const capD= r.capAt&&now? sgn1((now/r.capAt-1)*100)+' 작성일 대비' : (r.capAt?'작성일 기준':'');
+  el.innerHTML=`<div class="crumb"><button class="lnk" onclick="rsGo(null)">‹ 섹터 리서치</button>${r.ind?`<button class="lnk" onclick="rsToMap('${jsq(r.ind)}')">섹터맵에서 보기</button>`:''}<button class="lnk" onclick="rsMeta(${a})">정보 수정</button></div>
+    <div class="aw-h1">${r.emoji?esc(r.emoji)+' ':''}${esc(r.title||'(제목 없음)')} <span class="rs-st ${st[1]}" style="vertical-align:middle;font-size:12px">${st[0]}</span></div>
+    <div class="aw-sub">${r.summary?esc(r.summary):'<span style="color:var(--ink3)">정보 수정에서 한 줄 정리를 적어 보세요</span>'}</div>
+    ${awStats([['시가총액', capTxt, capD], ['작성일', esc(r.date||'-'), r.recheck?`재점검 ${esc(r.recheck)}`:''], ['탑픽 성적', sc?sgn1(sc.v):'-', sc?`${sc.top?'★ 탑픽':'분석 종목'} ${sc.n}개 평균`:''], ['체크포인트', `${ck.filter(c=>c.done).length} / ${ck.length}`, '확인 완료']])}
+    ${B.map((b,i)=>`<div class="aw-h2"><span class="no">${i+1}.</span>${esc(b.h||'')}<span class="act"><button class="aw-btn" onclick="rsBlockEdit(${a},${i})">✎ 수정</button></span></div><div class="rs-body">${mdToHtml(b.md)}</div>`).join('')}
+    <div style="margin-top:14px"><button class="smallbtn" onclick="rsBlockEdit(${a},-1)">+ 소제목 추가</button></div>
+    <div class="aw-h2"><span class="no">${B.length+1}.</span>탑픽 성적표<span class="act"><span class="ds">작성일 시총 대비 오늘 시총 · ★ = 내 탑픽</span></span></div>
+    ${rsPickTable(r,id)}
+    <div class="aw-h2"><span class="no">${B.length+2}.</span>체크포인트<span class="act"><span class="ds">확인하면 날짜가 남아요</span></span></div>
+    <div class="rs-checks">${ck.map((c,i)=>`<label class="rs-ck ${c.done?'on':''}"><input type="checkbox" ${c.done?'checked':''} onchange="rsCheck(${a},${i},this.checked)"><span>${mdInline(c.text)}${c.done&&c.at?` <small class="num">✓ ${esc(c.at.slice(0,10))}</small>`:''}</span><b class="mdel" role="button" onclick="event.preventDefault();rsCheckDel(this,${a},${i})">✕</b></label>`).join('')}</div>
+    <div class="term-in" style="grid-template-columns:1fr auto"><input class="inp" id="rsCkIn" placeholder="새 체크포인트 (예: 셀 2사 4분기 ESS 흑자 유지)" onkeydown="if(event.key==='Enter'&&!event.isComposing)rsCheckAdd(${a})"><button class="smallbtn" onclick="rsCheckAdd(${a})">추가</button></div>
+    <div class="aw-h2"><span class="no">${B.length+3}.</span>업데이트 기록</div>
+    ${(r.log||[]).map(m=>`<div class="mm"><div><div class="dt num">${esc(fmtT(m.t))}</div><div class="tx">${mdToHtml(m.text)}</div></div><div class="ops"><span class="mdel" role="button" onclick="rsLogDel(this,${a},'${m.id}')">✕</span></div></div>`).join('')}
+    <div class="memo-in">${mdArea('rsLogIn','',3)}<div class="row"><button class="smallbtn" onclick="rsLogAdd(${a})">남기기</button></div></div>
+    <div style="height:30px"></div>`;
+  imgHydrate(el);
+}
+function rsToMap(ind){ const i=dictInds(getDict()).indexOf(ind); go('sector'); if(i>=0) secOpenInd(i); }
+function rsPickTable(r,id){
+  const k=state.rs.psort||'', P=rsPickRows(r), a=`'${id}'`;
+  if(k==='chg') P.sort((x,y)=>(y.chg??-1e9)-(x.chg??-1e9)); else if(k==='now') P.sort((x,y)=>(y.now||0)-(x.now||0));
+  const th=(key,label,cls='')=>`<th class="${cls}" onclick="state.rs.psort=state.rs.psort==='${key}'?'':'${key}';renderResearch()">${label}${k===key?' ↓':''}</th>`;
+  return `${P.length?`<table class="aw-tbl"><thead><tr><th class="n">★</th><th class="l">종목</th><th class="l hm">구분</th><th class="hm">작성일 시총</th>${th('now','오늘 시총')}${th('chg','변화')}<th class="hm">RS</th><th></th></tr></thead><tbody>
+    ${P.map(p=>`<tr class="rw" onclick="${p.code?`openCompany('${p.code}','${jsq(p.name)}')`:`toast('종목코드를 못 찾았어요')`}">
+      <td class="n"><span role="button" class="rs-star ${p.star?'on':''}" onclick="event.stopPropagation();rsStar(${a},${p.i})">${p.star?'★':'☆'}</span></td>
+      <td class="l"><div class="nm">${esc(p.name)}</div>${p.note?`<div class="ds">${esc(p.note)}</div>`:''}</td>
+      <td class="l hm ds">${esc(p.cat||'')}</td>
+      <td class="num hm">${p.capAt?jo(p.capAt):'-'}</td><td class="num">${p.now?jo(p.now):'-'}</td>
+      <td class="num" style="white-space:nowrap">${p.chg!=null?sgn1(p.chg):'<span class="ds">-</span>'}</td><td class="num hm">${p.rs??''}</td>
+      <td style="width:1%"><span class="mdel" role="button" onclick="event.stopPropagation();rsPickDel(this,${a},${p.i})">✕</span></td></tr>`).join('')}
+    </tbody></table>`:'<div class="placeholder" style="margin-top:12px">아직 종목이 없어요</div>'}
+    <div class="term-in"><input class="inp" id="rsPkN" placeholder="종목명 (예: 삼성SDI)" list="rsStockList"><input class="inp" id="rsPkC" placeholder="구분 (예: 셀 · 양극재)"><button class="smallbtn" onclick="rsPickAdd(${a})">종목 추가</button></div>
+    <datalist id="rsStockList">${stockIdx().slice(0,4000).map(s=>`<option value="${esc(s.name)}">`).join('')}</datalist>`;
+}
+let _stockIdx=null;
+function stockIdx(){
+  if(_stockIdx&&_stockIdx.n===Object.keys(DB.c&&DB.c.tstk||{}).length) return _stockIdx.L;
+  const m=new Map(); Object.values(DB.c&&DB.c.tstk||{}).forEach(t=>(t.stocks||[]).forEach(s=>m.set(s.name,s.code)));
+  companyIndex().forEach(s=>s.name&&!m.has(s.name)&&m.set(s.name,s.code));
+  const L=[...m].map(([name,code])=>({name,code})); _stockIdx={n:Object.keys(DB.c&&DB.c.tstk||{}).length,L}; return L;
+}
+function rsPickAdd(id){
+  const n=document.getElementById('rsPkN').value.trim(), cat=document.getElementById('rsPkC').value.trim(); if(!n){ toast('종목명을 적어 주세요'); return; }
+  const s=stockIdx().find(x=>x.name===n)||stockIdx().find(x=>x.name.replace(/\s/g,'')===n.replace(/\s/g,''));
+  const q=s&&quote(s.code), r=rsGet(id);
+  rsPut(id,{picks:[...(r.picks||[]),{name:s?s.name:n, code:s?s.code:'', cat, capAt:q?q[2]:null, capAtNote:q?'추가한 날 시총':'', star:false}]});
+  toast(s?(q?'추가했어요 (오늘 시총을 기준으로 잡았어요)':'추가했어요'):'추가했어요 (종목코드를 못 찾아 시세는 안 나와요)'); renderResearch();
+}
+function rsStar(id,i){ const r=rsGet(id), P=(r.picks||[]).map((p,j)=>j===i?{...p,star:!p.star}:p); rsPut(id,{picks:P}); renderResearch(); }
+function rsPickDel(el,id,i){ if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='삭제?'; el.classList.add('arm'); return; } const r=rsGet(id); rsPut(id,{picks:(r.picks||[]).filter((_,j)=>j!==i)}); renderResearch(); }
+function rsCheck(id,i,v){ const r=rsGet(id); rsPut(id,{checks:(r.checks||[]).map((c,j)=>j===i?{...c,done:v,at:v?nowKst():''}:c)}); renderResearch(); }
+function rsCheckAdd(id){ const t=document.getElementById('rsCkIn').value.trim(); if(!t) return; const r=rsGet(id); rsPut(id,{checks:[...(r.checks||[]),{text:t,done:false,at:''}]}); renderResearch(); }
+function rsCheckDel(el,id,i){ if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='삭제?'; el.classList.add('arm'); return; } const r=rsGet(id); rsPut(id,{checks:(r.checks||[]).filter((_,j)=>j!==i)}); renderResearch(); }
+function rsLogAdd(id){ const t=document.getElementById('rsLogIn').value.trim(); if(!t){ toast('내용을 적어 주세요'); return; } const r=rsGet(id); rsPut(id,{log:[...(r.log||[]),{id:Date.now().toString(36),t:nowKst(),text:t}]}); renderResearch(); }
+function rsLogDel(el,id,mid){ if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='삭제?'; el.classList.add('arm'); return; } const r=rsGet(id); rsPut(id,{log:(r.log||[]).filter(m=>m.id!==mid)}); renderResearch(); }
+
+/* ---- 소제목 수정 · 추가 ---- */
+function rsBlockEdit(id,i){
+  const r=rsGet(id), b=i>=0?(r.blocks||[])[i]:{h:'',md:''};
+  openSheet(`<div class="ph"><h2>${i>=0?'소제목 수정':'소제목 추가'}</h2><div class="bs">표는 구글 문서에서 복사해 붙여넣으면 그대로 표가 돼요</div></div>
+    <div class="sec-label">소제목</div><input class="inp" id="rsBh" value="${esc(b.h)}" placeholder="예: 2차전지 산업이란?">
+    <div class="sec-label">내용</div>${mdArea('rsBm',b.md,16)}
+    <div class="ds" style="margin-top:6px">**굵게** · - 목록 · | 표 | 칸 | 을 쓸 수 있어요</div>
+    <div class="row" style="display:flex;gap:8px;margin-top:16px">${i>=0?`<button class="smallbtn" onclick="rsBlockDel(this,'${id}',${i})">이 소제목 삭제</button>`:''}<button class="btn" style="flex:1" onclick="rsBlockSave('${id}',${i})">저장</button></div>`);
+}
+function rsBlockSave(id,i){
+  const h=document.getElementById('rsBh').value.trim(), md=tableFix(document.getElementById('rsBm').value);
+  if(!h&&!md.trim()){ toast('소제목이나 내용을 적어 주세요'); return; }
+  const r=rsGet(id), B=[...(r.blocks||[])]; if(i>=0) B[i]={...B[i],h,md}; else B.push({h,md});
+  rsPut(id,{blocks:B}); closeSheet(); toast('저장했어요'); renderResearch();
+}
+function rsBlockDel(el,id,i){ if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='정말 삭제할까요? 한 번 더'; return; } const r=rsGet(id); rsPut(id,{blocks:(r.blocks||[]).filter((_,j)=>j!==i)}); closeSheet(); toast('지웠어요'); renderResearch(); }
+/* 구글 문서·엑셀에서 복사한 표(탭으로 구분)를 | 표 | 로 바꿈 */
+function tableFix(t){ return String(t).replace(/\r/g,'').split('\n').map(l=>l.includes('\t')&&!l.trim().startsWith('|')? '| '+l.split('\t').map(x=>x.trim()).join(' | ')+' |' : l).join('\n'); }
+
+/* ---- 정보 수정 · 새 리서치 ---- */
+function rsMetaForm(r){
+  const inds=dictInds(getDict());
+  return `<div class="lk-row" style="grid-template-columns:70px 1fr"><input class="inp" id="rsE" value="${esc(r.emoji||'')}" placeholder="🔋"><input class="inp" id="rsT" value="${esc(r.title||'')}" placeholder="섹터 이름 (예: 2차전지)"></div>
+    <div class="sec-label">한 줄 정리</div><textarea class="memo-ta" id="rsS" rows="2" style="field-sizing:content">${esc(r.summary||'')}</textarea>
+    <div class="lk-row" style="grid-template-columns:1fr 1fr"><label class="ds">작성일<input class="inp" type="date" id="rsD" value="${esc(r.date||CONFIG.today)}"></label><label class="ds">재점검 날짜<input class="inp" type="date" id="rsR" value="${esc(r.recheck||'')}"></label></div>
+    <div class="lk-row" style="grid-template-columns:1fr 1fr"><label class="ds">작성일 시총 (조)<input class="inp" type="number" step="0.1" id="rsC" value="${r.capAt?(r.capAt/10000).toFixed(1):''}"></label><label class="ds">섹터맵 산업 연결<select class="inp" id="rsI"><option value="">(없음)</option>${inds.map(n=>`<option ${n===r.ind?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
+    <div class="sec-label">상태</div><div class="seg" id="rsSt">${['draft','done'].map(k=>`<button class="${(r.status||'draft')===k?'on':''}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')" data-k="${k}">${RS_STATUS[k][0]}</button>`).join('')}</div>`;
+}
+function rsMetaRead(){
+  const c=parseFloat(document.getElementById('rsC').value);
+  return { emoji:document.getElementById('rsE').value.trim(), title:document.getElementById('rsT').value.trim(), summary:document.getElementById('rsS').value.trim(),
+    date:document.getElementById('rsD').value, recheck:document.getElementById('rsR').value, capAt:isFinite(c)?Math.round(c*10000):null,
+    ind:document.getElementById('rsI').value, status:(document.querySelector('#rsSt .on')||{}).dataset?.k||'draft' };
+}
+function rsMeta(id){
+  const r=rsGet(id);
+  openSheet(`<div class="ph"><h2>리서치 정보 수정</h2></div>${rsMetaForm(r)}
+    <div class="row" style="display:flex;gap:8px;margin-top:18px"><button class="smallbtn" onclick="rsDel(this,'${id}')">리서치 삭제</button><button class="btn" style="flex:1" onclick="rsMetaSave('${id}')">저장</button></div>`);
+}
+function rsMetaSave(id){ const m=rsMetaRead(); if(!m.title){ toast('섹터 이름을 적어 주세요'); return; } rsPut(id,m); closeSheet(); toast('저장했어요'); renderResearch(); }
+function rsDel(el,id){ if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='정말 삭제할까요? 한 번 더'; return; } rsPut(id,null,true); closeSheet(); state.rs.id=null; toast('지웠어요'); renderResearch(); }
+function rsNew(){
+  if(!isCloud()){ toast('로그인해야 저장돼요'); return; }
+  openSheet(`<div class="ph"><h2>새 리서치</h2><div class="bs">구글 문서의 리서치를 통째로 붙여넣으면 "1) 제목" 같은 소제목 기준으로 칸이 자동으로 나뉘어요</div></div>
+    ${rsMetaForm({})}
+    <div class="sec-label">본문 붙여넣기 (선택)</div>${mdArea('rsBody','',12)}
+    <button class="btn" style="margin-top:16px" onclick="rsCreate()">만들기</button>`);
+}
+function rsSplit(text){
+  const L=tableFix(text).split('\n'), B=[]; let cur=null;
+  const isH=l=>{ const s=l.replace(/[#*\s]/g,' ').trim(); return s.length<=50 && /^(\d{1,2}\s*[).]|[①-⑳])\s*\S/.test(s) && !/[|]/.test(s); };
+  L.forEach(l=>{ if(isH(l)){ cur={h:l.replace(/[#*]/g,'').trim().replace(/^(\d{1,2}\s*[).]|[①-⑳])\s*/,''), md:''}; B.push(cur); } else { if(!cur){ cur={h:'개요',md:''}; B.push(cur); } cur.md+=l+'\n'; } });
+  return B.map(b=>({h:b.h, md:b.md.trim()})).filter(b=>b.h||b.md);
+}
+function rsCreate(){
+  const m=rsMetaRead(); if(!m.title){ toast('섹터 이름을 적어 주세요'); return; }
+  const body=document.getElementById('rsBody').value, id='r'+Date.now().toString(36);
+  DB.c.research=DB.c.research||{}; rsPut(id,{...m, blocks:body.trim()?rsSplit(body):[], picks:[], checks:[], log:[], created:nowKst()});
+  closeSheet(); toast('만들었어요'); rsGo(id);
+}
+/* 섹터맵·기업 카드에서 보이는 연결 */
+function rsBadgeInd(n){ const R=rsAll().filter(r=>r.ind===n); return R.map(r=>`<button class="aw-btn" onclick="go('research');rsGo('${r.id}')">📑 내 리서치: ${esc(r.title)} (${esc((r.date||'').slice(0,7).replace('-','.'))})</button>`).join(''); }
+function rsMentions(code){
+  const M=rsAll().filter(r=>(r.picks||[]).some(p=>p.code===code)); if(!M.length) return '';
+  return `<div class="rs-ment">📑 리서치에 등장: ${M.map(r=>{ const p=r.picks.find(x=>x.code===code); return `<button class="lnk" onclick="closeSheet();go('research');rsGo('${r.id}')">${esc(r.title)}${p.cat?' › '+esc(p.cat):''}${p.star?' ★':''}</button>`; }).join(' ')}</div>`;
+}
+
 function coEdit(code,name,key,label){
   const {T,E}=coData(code);
   openSheet(`<div class="ph"><h2>${esc(label)}</h2><div class="bs">${esc(name)} · 이 항목만 붙여넣기·수정</div></div>
@@ -1452,6 +1720,7 @@ function renderSecInd(el,d){
   el.innerHTML=`<div class="crumb"><button class="lnk" onclick="secGo(null,null)">‹ 산업 종합</button></div>
     <div class="aw-h1">${esc(n||'(산업 없음)')}</div>
     <div class="aw-sub">${editSpan('ind',`'${jsq(n)}'`,indDesc(n))}</div>
+    ${isCloud()&&DB.c.research?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${rsBadgeInd(n)}</div>`:(rsLoad(),'')}
     ${awStats([['등락률 · 오늘', st.qn?sgn1(st.rate):'-', qLabel()], ['시가총액 합산', st.qn?jo(st.cap):'-'], ['구성 테마', `${rows.length}개<small>관련주 ${st.n}개</small>`], ['최근 30일 급등', `${hc}건`]])}
     <div class="aw-h2"><span class="no">1.</span>${esc(n)} 산업이란?<span class="act"><a class="aw-btn" href="${esc(antUrl(n))}" target="_blank" rel="noopener">앤트위키 ↗</a><button class="aw-btn pri" onclick="pasteOpen('ind','${jsq(n)}','${jsq(n)}','${jsq(antUrl(n))}')">붙여넣기</button></span></div>
     ${wikiView('ind',n)}
@@ -1550,6 +1819,7 @@ window.addEventListener('popstate',e=>{
   if(_popSkip){ _popSkip=false; return; }
   const st=e.state; if(!st||!st.view) return;
   if(st.view==='sector'&&st.sec){ state.sec.ind=st.sec.ind; state.sec.theme=st.sec.theme; }
+  if(st.view==='research') state.rs.id=st.rs||null;
   go(st.view, st.sub, true);
 });
 document.getElementById('dim').onclick=()=>closeSheet();
@@ -1562,7 +1832,7 @@ function openCompany(code,nm){
     ${nick?`<div class="nk">🏷 ${esc(nick)}</div>`:''}${c?`<div class="bs">${esc(c.basis)}</div>`:''}
     ${q?`<div class="sumline num" style="margin-top:8px"><span>${q[0].toLocaleString('ko-KR')}원 ${sgn(q[1])}</span><span>시총 <b>${jo(q[2])}</b></span><span style="color:var(--ink3)">${qLabel()}</span></div>`:''}</div>`;
   const wk = wikiOf('co',code), ed=(dataStore.secNotes()[secKey('co',code)]||{}).edits||{};
-  const wiki = `<div class="sec-label">앤트위키로 공부하기</div>${coWiki(code,name)}${coTermsBlock(code,name,[wk?wk.text:'',...Object.values(ed),c?JSON.stringify(c.cards||{}):''].join('\n'))}`;
+  const wiki = `${rsMentions(code)}<div class="sec-label">앤트위키로 공부하기</div>${coWiki(code,name)}${coTermsBlock(code,name,[wk?wk.text:'',...Object.values(ed),c?JSON.stringify(c.cards||{}):''].join('\n'))}`;
   // 편집 결과가 비어 있는 항목도 계속 보이게 (edits 객체가 빈 경우 keep 판정)
   if(!c){
     const r=(s.reason||[]).filter(x=>x&&x!=='-');
@@ -1621,6 +1891,7 @@ function saveCard(code){
 function moveDay(d){ const k=dataStore.dayKeys().filter(k=>!dataStore.day(k).manual); const i=k.indexOf(state.date)+d; if(k[i]){ state.date=k[i]; state.open.clear(); renderToday(); } }
 function setSort(s){ state.sort=s; renderToday(); }
 function go(v,sub,fromPop){
+  if(v==='research'&&!fromPop&&state.view!=='research') state.rs.id=null;
   if(!fromPop&&!(history.state&&history.state.sheet)){ const cur={view:v,sub:sub||state.sub,sec:v==='sector'?{ind:state.sec.ind,theme:state.sec.theme}:null}; if(!history.state||history.state.view!==v) history.pushState(cur,''); else history.replaceState(cur,''); }
   state.view=v; if(sub) state.sub=sub;
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
@@ -1628,6 +1899,7 @@ function go(v,sub,fromPop){
   if(v==='home') renderHome();
   if(v==='kw') renderKw();
   if(v==='sector') renderSector();
+  if(v==='research') renderResearch();
   if(v==='watch') renderWatch();
   hdrUpd();
   if(v==='set') renderSettings();
@@ -2203,7 +2475,7 @@ function syncUI(){
 }
 window.addEventListener('online',()=>{ syncUI(); flush(); });
 window.addEventListener('offline',syncUI);
-function rerender(){ hdrUpd(); if(state.view==='watch') renderWatch(); if(state.view==='home') renderHome(); else if(state.view==='kw') renderKw(); else if(state.view==='sector') renderSector(); else if(state.view==='set') renderSettings(); }
+function rerender(){ hdrUpd(); if(state.view==='watch') renderWatch(); if(state.view==='home') renderHome(); else if(state.view==='kw') renderKw(); else if(state.view==='sector') renderSector(); else if(state.view==='research') renderResearch(); else if(state.view==='set') renderSettings(); }
 function fixDate(){ const k=dataStore.dayKeys().filter(k=>!dataStore.day(k).manual); if(k.length&&!k.includes(state.date)) state.date=k[k.length-1]; }
 function applyCloudConfig(){ Object.assign(CONFIG, JSON.parse(JSON.stringify(CONFIG_DEFAULT)), DB.c.settings||{}, {today:CONFIG.today}); applyTone(); }
 
