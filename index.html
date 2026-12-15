@@ -613,6 +613,34 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .rs-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.rs-tools label{cursor:pointer}
 .rs-ta{font-family:inherit;font-size:14px;line-height:1.6}
 .rs-ment{font-size:13px;background:var(--accent-soft);border-radius:10px;padding:9px 12px;margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+
+.rs-r{color:#E03131;font-weight:700}
+.rs-body u{text-decoration-thickness:1.5px;text-underline-offset:3px}
+.rs-tbl th{position:relative}
+.rs-rz{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:2;touch-action:none}
+.rs-rz:hover,.rs-rz:active{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.rs-cw{display:flex;justify-content:flex-end;font-size:12px;margin-top:10px}
+.rs-tbl[style*="fixed"] td,.rs-tbl[style*="fixed"] th{overflow-wrap:anywhere;min-width:0}
+.rs-nv{color:var(--accent);font-weight:700;text-decoration:underline dotted;text-underline-offset:3px}
+.sw2.bgsw{border:1px solid var(--line)}
+
+.rs-tb{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.rs-tb button,.rs-tb label{min-width:34px;height:32px;padding:0 10px;border-radius:8px;background:var(--soft);font-size:13px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.rs-tb .sp{flex:1}.rs-tb .pri{background:var(--accent);color:#fff;font-weight:700}.rs-tb .arm{background:var(--up);color:#fff}
+.rs-editing{outline:2px solid var(--accent);outline-offset:6px;border-radius:6px;min-height:60px;caret-color:var(--accent)}
+.rs-editing .rs-tbl td,.rs-editing .rs-tbl th{outline:1px dashed var(--line)}
+.rs-editing-h{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px;min-width:120px;padding:0 4px}
+.rs-editing-h:empty::before{content:'소제목을 적어 주세요';color:var(--ink3);font-weight:500}
+.rs-body font[color]{color:#E03131;font-weight:700}
+
+.rs-toc{display:none}
+@media (min-width:1300px){
+.rs-toc{display:flex;flex-direction:column;gap:2px;position:fixed;top:120px;left:calc((100vw - 1000px)/2 - 186px);width:172px;max-height:calc(100vh - 150px);overflow-y:auto;font-size:13px;z-index:4}
+.rs-toc .tt{font-weight:800;font-size:14px;margin-bottom:8px;color:var(--ink)}
+.rs-toc a{color:var(--ink3);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line);line-height:1.35}
+.rs-toc a:hover{color:var(--ink)}.rs-toc a.on{color:var(--accent);border-left-color:var(--accent);font-weight:700}
+.rs-toc a.top{border:0;margin-top:10px;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -660,9 +688,9 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 /* =========================================================
    설정값 (2차: 설정 탭에서 수정)
    ========================================================= */
-const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
+const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 11:53';
+var BUILD='2026-12-15 12:22';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1393,7 +1421,7 @@ function rsGo(id,fromPop){ state.rs.id=id; if(!fromPop) history.pushState({view:
 
 /* ---- 간단 마크다운: 굵게·기울임·표·목록·이미지·링크 ---- */
 function mdInline(t){
-  return esc(t).replace(/&lt;br&gt;/g,'<br>')
+  return esc(t).replace(/&lt;br&gt;/g,'<br>').replace(/&lt;(\/?)(r|u)&gt;/g,(m,c,k)=>c?(k==='r'?'</span>':'</u>'):(k==='r'?'<span class="rs-r">':'<u>'))
     .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,'$1<i>$2</i>')
     .replace(/(https?:\/\/[^\s<)]+)/g,'<a href="$1" target="_blank" rel="noopener">링크 ↗</a>');
 }
@@ -1458,7 +1486,7 @@ function renderResearch(){
   if(!isCloud()){ el.innerHTML=`<div class="empty"><div class="ic">📑</div><b>섹터 리서치</b>로그인하면 내가 공부한 섹터 리서치를 볼 수 있어요.</div>`; return; }
   if(!DB.c.research){ el.innerHTML='<div class="empty"><div class="ic">⏳</div>리서치를 불러오는 중…</div>'; rsLoad(); return; }
   if(state.rs.id&&rsGet(state.rs.id)) return renderRsDoc(el,state.rs.id);
-  state.rs.id=null;
+  state.rs.id=null; document.getElementById('rsToc')?.remove();
   const R=rsAll(), k=state.rs.sort||'date';
   const val={score:r=>{const s=rsScore(r); return s?s.v:-1e9;}}[k]; if(val) R.sort((a,b)=>val(b)-val(a));
   el.innerHTML=`<div class="aw-h1">섹터 리서치</div>
@@ -1476,6 +1504,7 @@ function renderResearch(){
 
 /* ---- 상세 ---- */
 function renderRsDoc(el,id){
+  _rsEd=null;
   const r=rsGet(id), st=RS_STATUS[rsStatus(r)], now=rsCapNow(r), sc=rsScore(r), ck=r.checks||[], B=r.blocks||[], a=`'${id}'`;
   const capTxt= r.capAt? `${jo(r.capAt)}${now?` → ${jo(now)}`:''}` : (now?jo(now):'-');
   const capD= r.capAt&&now? sgn1((now/r.capAt-1)*100)+' 작성일 대비' : (r.capAt?'작성일 기준':'');
@@ -1483,8 +1512,8 @@ function renderRsDoc(el,id){
     <div class="aw-h1">${r.emoji?esc(r.emoji)+' ':''}${esc(r.title||'(제목 없음)')} <span class="rs-st ${st[1]}" style="vertical-align:middle;font-size:12px">${st[0]}</span></div>
     <div class="aw-sub">${r.summary?esc(r.summary):'<span style="color:var(--ink3)">정보 수정에서 한 줄 정리를 적어 보세요</span>'}</div>
     ${awStats([['시가총액', capTxt, capD], ['작성일', esc(r.date||'-'), r.recheck?`재점검 ${esc(r.recheck)}`:''], ['탑픽 성적', sc?sgn1(sc.v):'-', sc?`${sc.top?'★ 탑픽':'분석 종목'} ${sc.n}개 평균`:''], ['체크포인트', `${ck.filter(c=>c.done).length} / ${ck.length}`, '확인 완료']])}
-    ${B.map((b,i)=>`<div class="aw-h2"><span class="no">${i+1}.</span>${esc(b.h||'')}<span class="act"><button class="aw-btn" onclick="rsBlockEdit(${a},${i})">✎ 수정</button></span></div><div class="rs-body">${mdToHtml(b.md)}</div>`).join('')}
-    <div style="margin-top:14px"><button class="smallbtn" onclick="rsBlockEdit(${a},-1)">+ 소제목 추가</button></div>
+    ${B.map((b,i)=>`<div class="aw-h2" data-b="${i}"><span class="no">${i+1}.</span><span class="rs-ht">${esc(b.h||'')}</span><span class="act"><button class="aw-btn" onclick="rsInlineEdit(${a},${i})">✎ 수정</button></span></div><div class="rs-body" data-b="${i}" data-h="${esc(b.h||'')}">${mdToHtml(b.md)}</div>`).join('')}
+    <div style="margin-top:14px"><button class="smallbtn" onclick="rsAddBlock(${a})">+ 소제목 추가</button></div>
     <div class="aw-h2"><span class="no">${B.length+1}.</span>탑픽 성적표<span class="act"><span class="ds">작성일 시총 대비 오늘 시총 · ★ = 내 탑픽</span></span></div>
     ${rsPickTable(r,id)}
     <div class="aw-h2"><span class="no">${B.length+2}.</span>체크포인트<span class="act"><span class="ds">확인하면 날짜가 남아요</span></span></div>
@@ -1494,8 +1523,158 @@ function renderRsDoc(el,id){
     ${(r.log||[]).map(m=>`<div class="mm"><div><div class="dt num">${esc(fmtT(m.t))}</div><div class="tx">${mdToHtml(m.text)}</div></div><div class="ops"><span class="mdel" role="button" onclick="rsLogDel(this,${a},'${m.id}')">✕</span></div></div>`).join('')}
     <div class="memo-in">${mdArea('rsLogIn','',3)}<div class="row"><button class="smallbtn" onclick="rsLogAdd(${a})">남기기</button></div></div>
     <div style="height:30px"></div>`;
-  imgHydrate(el);
+  imgHydrate(el); rsColInit(el,id); rsNaverLinks(el,r); rsToc(el,r);
 }
+/* 표 열 너비: 머리글 오른쪽 끝을 끌어서 조정, 리서치마다 저장 (colw: {'블록-표': [px…]}) */
+function rsColInit(el,id){
+  const r=rsGet(id), W=r.colw||{};
+  el.querySelectorAll('.rs-body').forEach(body=>body.querySelectorAll('table.rs-tbl').forEach((t,ti)=>{
+    const key=body.dataset.b+'-'+ti, ths=[...(t.rows[0]?t.rows[0].cells:[])]; if(!ths.length) return;
+    const w=W[key]; if(w&&w.length===ths.length){ t.style.tableLayout='fixed'; t.style.width=w.reduce((a,b)=>a+b,0)+'px'; ths.forEach((c,i)=>c.style.width=w[i]+'px'); }
+    const tw=t.closest('.rs-tw'); if(w&&tw&&!tw.querySelector('.rs-cw')) tw.insertAdjacentHTML('beforebegin',`<div class="rs-cw"><button class="lnk" onclick="rsColReset('${id}','${key}')">↺ 열 너비 처음대로</button></div>`);
+    ths.forEach((c,i)=>{ const h=document.createElement('span'); h.className='rs-rz'; h.title='끌어서 열 너비 조정'; c.appendChild(h);
+      h.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId);
+        const cur=ths.map(x=>x.getBoundingClientRect().width), x0=e.clientX, w0=cur[i];
+        t.style.tableLayout='fixed'; t.style.width=cur.reduce((a,b)=>a+b,0)+'px'; ths.forEach((x,j)=>x.style.width=cur[j]+'px');
+        h.onpointermove=m=>{ cur[i]=Math.max(40,w0+m.clientX-x0); c.style.width=cur[i]+'px'; t.style.width=cur.reduce((a,b)=>a+b,0)+'px'; };
+        h.onpointerup=()=>{ h.onpointermove=h.onpointerup=null; const R=rsGet(id); rsPut(id,{colw:{...(R.colw||{}),[key]:cur.map(Math.round)}}); toast('열 너비를 저장했어요'); };
+      };
+    });
+  }));
+}
+function rsColReset(id,key){ const r=rsGet(id), W={...(r.colw||{})}; delete W[key]; rsPut(id,{colw:W}); renderResearch(); }
+/* 종목 분석 칸의 종목명 → 네이버 증권 */
+function rsNaverLinks(el,r){
+  const names=new Map(); (r.picks||[]).forEach(p=>p.code&&names.set(p.name,p.code));
+  if(!names.size) return;
+  const keys=[...names.keys()].sort((a,b)=>b.length-a.length), re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')');
+  el.querySelectorAll('.rs-body').forEach(body=>{
+    if(!/종목/.test(body.dataset.h||'')) return;
+    const done=new Set(), w=document.createTreeWalker(body,NodeFilter.SHOW_TEXT), L=[]; let n; while((n=w.nextNode())) L.push(n);
+    L.forEach(t=>{ if(t.parentNode.closest('a')) return; const m=t.nodeValue.match(re); if(!m) return; const k=m[1], key=k+'@'+(t.parentNode.closest('tr')?t.parentNode.closest('tr').rowIndex+'r':'p');
+      if(done.has(key)) return; done.add(key);
+      const i=m.index, a=document.createElement('a'); a.href=naver(names.get(k)); a.target='_blank'; a.rel='noopener'; a.className='rs-nv'; a.textContent=k; a.title='네이버 증권 열기';
+      const after=t.splitText(i); after.nodeValue=after.nodeValue.slice(k.length); t.parentNode.insertBefore(a,after); });
+  });
+}
+/* ---- 페이지에서 바로 고치기: 보이는 그대로 편집 → 저장 때 md로 되돌림 ---- */
+let _rsEd=null;   // {id, i}
+function rsInlineEdit(id,i){
+  if(_rsEd){ toast('먼저 편집 중인 칸을 저장하거나 취소해 주세요'); document.querySelector('.rs-editing')?.scrollIntoView({block:'center',behavior:'smooth'}); return; }
+  const body=document.querySelector(`.rs-body[data-b="${i}"]`), h=document.querySelector(`.aw-h2[data-b="${i}"] .rs-ht`); if(!body) return;
+  const b=(rsGet(id).blocks||[])[i]||{h:'',md:''};
+  _rsEd={id,i};
+  body.innerHTML=mdToHtml(b.md)||'<p><br></p>'; imgHydrate(body);
+  body.classList.add('rs-editing'); body.contentEditable='true'; if(h){ h.contentEditable='true'; h.classList.add('rs-editing-h'); }
+  body.insertAdjacentHTML('beforebegin',`<div class="rs-tb" id="rsTb">
+    <button onmousedown="event.preventDefault()" onclick="document.execCommand('bold')" title="굵게"><b>B</b></button>
+    <button onmousedown="event.preventDefault()" onclick="rsRed()" title="빨강" style="color:#E03131;font-weight:800">A</button>
+    <button onmousedown="event.preventDefault()" onclick="document.execCommand('underline')" title="밑줄"><u>U</u></button>
+    <button onmousedown="event.preventDefault()" onclick="document.execCommand('removeFormat')" title="서식 지우기">⌫ 서식</button>
+    <button onmousedown="event.preventDefault()" onclick="rsTblRow()" title="커서가 있는 표에 줄 추가">+ 표 줄</button>
+    <label title="그림 넣기">🖼 그림<input type="file" accept="image/*" multiple hidden onchange="rsImgInline([...this.files]);this.value=''"></label>
+    <span class="sp"></span>
+    <button onclick="rsInlineDel(this)">삭제</button><button onclick="rsInlineCancel()">취소</button><button class="pri" onclick="rsInlineSave()">저장</button></div>`);
+  body.onpaste=e=>{ const f=[...(e.clipboardData?.files||[])]; if(f.length){ e.preventDefault(); rsImgInline(f); } };
+  body.focus(); document.getElementById('rsTb').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function rsRed(){
+  const sel=getSelection(); if(!sel.rangeCount||sel.isCollapsed) return;
+  const n=sel.anchorNode&&(sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentNode);
+  if(n&&n.closest('.rs-r,font[color]')){ document.execCommand('removeFormat'); return; }   // 이미 빨강이면 해제
+  document.execCommand('styleWithCSS',false,false); document.execCommand('foreColor',false,'#e03131');
+}
+function rsTblRow(){
+  const sel=getSelection(), n=sel.anchorNode&&(sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentNode), tr=n&&n.closest('.rs-editing tr');
+  if(!tr){ toast('줄을 넣을 표 칸을 먼저 눌러 주세요'); return; }
+  const nr=tr.cloneNode(true); nr.querySelectorAll('td,th').forEach(c=>c.innerHTML='<br>'); tr.after(nr);
+}
+async function rsImgInline(files){
+  if(!isCloud()){ toast('로그인해야 그림을 저장할 수 있어요'); return; }
+  const body=document.querySelector('.rs-editing'); if(!body) return;
+  const sel=getSelection(); let range=sel.rangeCount&&body.contains(sel.anchorNode)? sel.getRangeAt(0).cloneRange() : null;
+  for(const f of files){ if(!/^image\//.test(f.type)) continue;
+    try{ toast('그림을 올리는 중…'); const x=await imgShrink(f), iid='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      await FB.write([{p:`images/${iid}`, d:{...x, at:nowKst()}}]); IMG[iid]=Promise.resolve(x.d);
+      const fig=document.createElement('figure'); fig.className='rs-fig'; fig.contentEditable='false'; fig.innerHTML=`<img data-img="${iid}" src="${x.d}" alt=""><figcaption contenteditable="true"></figcaption>`;
+      if(range){ const blk=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentNode, top=[...body.children].find(c=>c.contains(blk)); top? top.after(fig) : body.appendChild(fig); }
+      else body.appendChild(fig);
+      toast('그림을 넣었어요');
+    }catch(e){ console.warn(e); toast('그림을 못 올렸어요. 연결을 확인해 주세요'); }
+  }
+}
+/* 편집한 화면(HTML) → md */
+function htmlToMd(root){
+  const inl=n=>{
+    if(n.nodeType===3) return n.nodeValue.replace(/ /g,' ').replace(/\n/g,' ');
+    if(n.nodeType!==1) return '';
+    const t=n.tagName, c=[...n.childNodes].map(inl).join('');
+    if(t==='BR') return '\n';
+    if(n.classList.contains('rs-rz')) return '';
+    if(!c.trim()) return c;
+    const red=n.classList.contains('rs-r')||(t==='FONT'&&/e03131|red|#f00|ff0000/i.test(n.getAttribute('color')||''))||/rgb\(224,\s*49,\s*49\)|#e03131|rgb\(255,\s*0,\s*0\)/i.test(n.style&&n.style.color||'');
+    const bold=t==='B'||t==='STRONG'||/^(bold|[6-9]00)$/.test(n.style&&n.style.fontWeight||''), und=t==='U'||/underline/.test(n.style&&n.style.textDecoration||'');
+    let out=c;
+    if(t==='I'||t==='EM') out=`*${out}*`;
+    if(und) out=`<u>${out}</u>`; if(bold&&!n.classList.contains('rs-r')) out=`**${out}**`; if(red) out=`<r>${out}</r>`;
+    if(t==='A'&&!n.classList.contains('rs-nv')&&n.href&&!/링크 ↗/.test(c)) out=`${out} ${n.href}`;
+    if(t==='A'&&/링크 ↗/.test(c)) out=n.href;
+    return out;
+  };
+  const cell=n=>inl(n).trim().replace(/\n/g,'<br>').replace(/\|/g,'／');
+  const out=[];
+  const blk=n=>{
+    if(n.nodeType===3){ const t=n.nodeValue.trim(); if(t) out.push(t); return; }
+    if(n.nodeType!==1) return;
+    const t=n.tagName;
+    if(t==='FIGURE'){ const im=n.querySelector('img[data-img]'); if(im) out.push('',`![${(n.querySelector('figcaption')?.textContent||'').trim()}](img:${im.dataset.img})`,''); return; }
+    if(t==='TABLE'){ out.push(''); [...n.rows].forEach(r=>out.push('| '+[...r.cells].map(cell).join(' | ')+' |')); out.push(''); return; }
+    if(t==='UL'||t==='OL'){ [...n.children].forEach(li=>out.push('- '+inl(li).trim().replace(/\n/g,' '))); return; }
+    if(/^H[1-6]$/.test(t)){ out.push('','#### '+inl(n).trim(),''); return; }
+    if(t==='DIV'&&n.classList.contains('rs-tw')){ [...n.childNodes].forEach(blk); return; }
+    if(t==='DIV'&&[...n.children].some(c=>/^(TABLE|FIGURE|UL|OL|P|DIV|H\d)$/.test(c.tagName))){ [...n.childNodes].forEach(blk); return; }
+    const txt=inl(n).replace(/\n+$/,''); out.push('', ...(txt.trim()?txt.split('\n').map(x=>x.trim()):[]), '');
+  };
+  [...root.childNodes].forEach(blk);
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function rsInlineSave(){
+  if(!_rsEd) return; const {id,i}=_rsEd, body=document.querySelector('.rs-editing'), h=document.querySelector(`.aw-h2[data-b="${i}"] .rs-ht`);
+  const md=htmlToMd(body), hd=(h?h.textContent:'').trim(), r=rsGet(id), B=[...(r.blocks||[])];
+  B[i]={...(B[i]||{}),h:hd,md}; _rsEd=null; rsPut(id,{blocks:B}); toast('저장했어요'); renderResearch();
+}
+function rsInlineCancel(){
+  if(!_rsEd) return; const {id,i}=_rsEd, r=rsGet(id), b=(r.blocks||[])[i]; _rsEd=null;
+  if(b&&!b.h&&!b.md) DB.c.research[id]={...r,blocks:r.blocks.filter((_,j)=>j!==i)};   // 새로 추가했다가 취소 (저장 안 함)
+  renderResearch();
+}
+function rsInlineDel(el){
+  if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='정말 삭제? 한 번 더'; el.classList.add('arm'); return; }
+  const {id,i}=_rsEd, r=rsGet(id); _rsEd=null; rsPut(id,{blocks:(r.blocks||[]).filter((_,j)=>j!==i)}); toast('지웠어요'); renderResearch();
+}
+function rsAddBlock(id){
+  if(_rsEd){ toast('먼저 편집 중인 칸을 저장하거나 취소해 주세요'); return; }
+  const r=rsGet(id), B=[...(r.blocks||[]),{h:'',md:''}]; DB.c.research[id]={...r,blocks:B}; renderResearch();
+  rsInlineEdit(id,B.length-1); const h=document.querySelector(`.aw-h2[data-b="${B.length-1}"] .rs-ht`); if(h){ h.textContent=''; h.focus(); }
+}
+
+/* PC 넓은 화면: 왼쪽에 소제목 목차 고정 (누르면 이동, 읽는 곳 강조) */
+function rsToc(el,r){
+  document.getElementById('rsToc')?.remove();
+  const H=[...el.querySelectorAll('.aw-h2')]; if(H.length<3) return;
+  H.forEach((h,i)=>h.id='rsh'+i);
+  const nav=document.createElement('nav'); nav.id='rsToc'; nav.className='rs-toc';
+  nav.innerHTML=`<div class="tt">${r.emoji?esc(r.emoji)+' ':''}${esc(r.title||'')}</div>`+H.map((h,i)=>`<a href="#rsh${i}" data-i="${i}" onclick="event.preventDefault();document.getElementById('rsh${i}').scrollIntoView({behavior:'smooth',block:'start'})">${esc(h.querySelector('.no')?.textContent||'')} ${esc((h.querySelector('.rs-ht')||h.childNodes[1]||{}).textContent||'')}</a>`).join('')+`<a href="#" class="top" onclick="event.preventDefault();scrollTo({top:0,behavior:'smooth'})">▲ 맨 위로</a>`;
+  document.body.appendChild(nav); rsTocSpy();
+}
+function rsTocSpy(){
+  const nav=document.getElementById('rsToc'); if(!nav) return;
+  if(state.view!=='research'||!state.rs.id){ nav.remove(); return; }
+  const H=[...document.querySelectorAll('#v-research .aw-h2')]; let cur=0;
+  H.forEach((h,i)=>{ if(h.getBoundingClientRect().top<140) cur=i; });
+  nav.querySelectorAll('a[data-i]').forEach(a=>a.classList.toggle('on',+a.dataset.i===cur));
+}
+window.addEventListener('scroll',()=>{ if(document.getElementById('rsToc')) rsTocSpy(); },{passive:true});
 function rsToMap(ind){ const i=dictInds(getDict()).indexOf(ind); go('sector'); if(i>=0) secOpenInd(i); }
 function rsPickTable(r,id){
   const k=state.rs.psort||'', P=rsPickRows(r), a=`'${id}'`;
@@ -1893,7 +2072,7 @@ function setSort(s){ state.sort=s; renderToday(); }
 function go(v,sub,fromPop){
   if(v==='research'&&!fromPop&&state.view!=='research') state.rs.id=null;
   if(!fromPop&&!(history.state&&history.state.sheet)){ const cur={view:v,sub:sub||state.sub,sec:v==='sector'?{ind:state.sec.ind,theme:state.sec.theme}:null}; if(!history.state||history.state.view!==v) history.pushState(cur,''); else history.replaceState(cur,''); }
-  state.view=v; if(sub) state.sub=sub;
+  state.view=v; if(sub) state.sub=sub; if(v!=='research') document.getElementById('rsToc')?.remove();
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='home') renderHome();
@@ -2064,6 +2243,7 @@ function getDict(){ return dataStore.dict() || defaultDict(); }
 /* =========================================================
    디자인 창 (메인 색 · 글씨와 카드 · 화면)
    ========================================================= */
+const BGS = [['','기본','#F3F3F0'],['ivory','아이보리','#FAF6EC'],['peach','살구','#FBF0E6'],['blush','연분홍','#FBEFEF'],['lilac','연보라','#F3F0F8'],['sand','모래','#EFEBE3'],['white','하양','#FBFBFA']];
 const COLORS = [['ink','잉크','#2D3E5C'],['terra','테라코타','#B5573A'],['wine','버건디','#7A2E45'],['mustard','머스터드','#A06A1A'],['green','그린','#1F7550']];
 const FONTS = [['neutral','뉴트럴','"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif',''],
   ['modern','모던','"IBM Plex Sans KR","Pretendard Variable",Pretendard,system-ui,sans-serif','https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap'],
@@ -2072,7 +2252,8 @@ function applyTone(){
   const R=document.documentElement, mode=CONFIG.mode||(CONFIG.tone==='A'?'dark':'light');
   R.dataset.tone = mode==='dark'? 'A' : (CONFIG.tone==='B'&&!CONFIG.color? 'B' : 'C');
   const col=(COLORS.find(c=>c[0]===CONFIG.color)||(CONFIG.color?COLORS[0]:null));
-  ['--accent','--accent2','--accent-soft'].forEach(v=>R.style.removeProperty(v));
+  ['--accent','--accent2','--accent-soft','--bg'].forEach(v=>R.style.removeProperty(v));
+  const bg=BGS.find(b=>b[0]&&b[0]===CONFIG.bg); if(bg&&mode!=='dark') R.style.setProperty('--bg',bg[2]);
   if(col){ const c=mode==='dark'? `color-mix(in srgb, ${col[2]} 70%, white)` : col[2];
     R.style.setProperty('--accent',c); R.style.setProperty('--accent2',`color-mix(in srgb, ${c} 65%, ${mode==='dark'?'black':'white'})`);
     R.style.setProperty('--accent-soft',`color-mix(in srgb, ${c} ${mode==='dark'?22:11}%, var(--paper))`); }
@@ -2086,6 +2267,8 @@ function openDesign(again){
   const html=`<div class="ph"><h2>디자인</h2></div>
     <div class="dz"><div class="lbl">메인 색</div><div class="sws">${COLORS.map(c=>`<button class="sw2${cur[0]===c[0]?' on':''}" style="background:${c[2]}" title="${c[1]}" onclick="designSet('color','${c[0]}')"></button>`).join('')}</div>
       <div class="cur" style="color:${cur[2]}">현재: ${cur[1]}</div></div>
+    <div class="dz"><div class="lbl">배경색</div><div class="sws">${BGS.map(b=>`<button class="sw2 bgsw${(CONFIG.bg||'')===b[0]?' on':''}" style="background:${b[2]}" title="${b[1]}" onclick="designSet('bg','${b[0]}')"></button>`).join('')}</div>
+      <div class="cur">현재: ${(BGS.find(b=>b[0]===(CONFIG.bg||''))||BGS[0])[1]}${mode==='dark'?' · 어둡게 화면에서는 적용되지 않아요':''}</div></div>
     <div class="dz"><div class="lbl">글씨와 카드</div><div class="chips">${FONTS.map(f=>`<button class="chip${font===f[0]?' on':''}" style="font-family:${f[2].replace(/"/g,"'")}" onclick="designSet('font','${f[0]}')">${f[1]}</button>`).join('')}</div></div>
     <div class="dz"><div class="lbl">화면</div><div class="chips"><button class="chip${mode==='light'?' on':''}" onclick="designSet('mode','light')">밝게</button><button class="chip${mode==='dark'?' on':''}" onclick="designSet('mode','dark')">어둡게</button></div></div>
     <div class="note">선택은 저장되고, 로그인한 다른 기기에도 함께 적용됩니다.</div>`;
@@ -2215,7 +2398,7 @@ async function reqResume(id){   // 새로고침 뒤에도 저장된 요청 상�
 }
 
 function loadConfig(){ const c=dataStore.config(); if(c) Object.assign(CONFIG,c,{today:CONFIG.today}); applyTone(); }
-function saveConfig(){ const {minRate,minValue,leadCount,tone,color,font,mode,channels,links}=CONFIG; dataStore.setConfig({minRate,minValue,leadCount,tone,color,font,mode,channels:[...channels],links:(links||[]).map(l=>({n:l.n,u:l.u}))}); }
+function saveConfig(){ const {minRate,minValue,leadCount,tone,color,font,mode,bg,channels,links}=CONFIG; dataStore.setConfig({minRate,minValue,leadCount,tone,color,font,mode,bg:bg||'',channels:[...channels],links:(links||[]).map(l=>({n:l.n,u:l.u}))}); }
 function linksBox(){
   const L=CONFIG.links||[];
   return `<details class="box"><summary><span class="tri">▶</span><h2>유용한 사이트</h2><span class="badge num">${L.length}</span><span class="r" role="button" onclick="event.preventDefault();event.stopPropagation();linksEdit()">✎ 수정</span></summary>
