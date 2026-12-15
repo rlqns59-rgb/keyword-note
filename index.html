@@ -578,6 +578,12 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .ind-tbl td.l{max-width:0;width:48%}
 .aw-btn.sm{padding:3px 8px;font-size:11px}
 @media (max-width:640px){.ind-tbl .ds1{display:none}.ind-tbl td.l{width:auto;max-width:none}}
+
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links .lk{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:10px;background:var(--soft);font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+.links .lk span{font-size:11px;color:var(--ink3)}.links .lk:hover{background:var(--line)}
+.lk-row{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-top:8px}
+@media (max-width:640px){.lk-row{grid-template-columns:1fr auto}.lk-row input:nth-child(2){grid-column:1/-1;grid-row:2}}
 </style>
 </head>
 <body>
@@ -623,9 +629,9 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 /* =========================================================
    설정값 (2차: 설정 탭에서 수정)
    ========================================================= */
-const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''] };
+const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 10:57';
+var BUILD='2026-12-15 11:00';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -849,6 +855,7 @@ function renderHome(){
         <button class="btn" onclick="state.date='${date}';go('kw','today')">카드 정리하기</button>
       </div>
     </details>
+    ${linksBox()}
   </div>
   <div>
     <details class="box" open><summary><span class="tri">▶</span><h2>이번 달 TOP 3</h2><span class="r">등장 일수 순</span></summary>
@@ -1928,7 +1935,25 @@ async function reqResume(id){   // 새로고침 뒤에도 저장된 요청 상�
 }
 
 function loadConfig(){ const c=dataStore.config(); if(c) Object.assign(CONFIG,c,{today:CONFIG.today}); applyTone(); }
-function saveConfig(){ const {minRate,minValue,leadCount,tone,color,font,mode,channels}=CONFIG; dataStore.setConfig({minRate,minValue,leadCount,tone,color,font,mode,channels:[...channels]}); }
+function saveConfig(){ const {minRate,minValue,leadCount,tone,color,font,mode,channels,links}=CONFIG; dataStore.setConfig({minRate,minValue,leadCount,tone,color,font,mode,channels:[...channels],links:(links||[]).map(l=>({n:l.n,u:l.u}))}); }
+function linksBox(){
+  const L=CONFIG.links||[];
+  return `<details class="box"><summary><span class="tri">▶</span><h2>유용한 사이트</h2><span class="badge num">${L.length}</span><span class="r" role="button" onclick="event.preventDefault();event.stopPropagation();linksEdit()">✎ 수정</span></summary>
+    <div class="in"><div class="links">${L.length?L.map(l=>`<a class="lk" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.n)} <span>↗</span></a>`).join(''):'<div class="ds">✎ 수정을 눌러 사이트를 추가해 보세요</div>'}</div></div></details>`;
+}
+function lkRow(l={n:'',u:''}){ return `<div class="lk-row"><input class="inp" placeholder="사이트 이름" value="${esc(l.n)}"><input class="inp" placeholder="https://주소" value="${esc(l.u)}"><button class="smallbtn" onclick="this.parentNode.remove()">✕</button></div>`; }
+function linksAddRow(){ document.getElementById('lkList').insertAdjacentHTML('beforeend',lkRow()); }
+function linksEdit(){
+  const L=CONFIG.links||[];
+  openSheet(`<div class="ph"><h2>유용한 사이트 수정</h2><div class="bs">화면에는 이름만 보이고, 누르면 주소로 연결돼요</div></div>
+    <div id="lkList">${L.map(l=>lkRow(l)).join('')}</div>
+    <button class="smallbtn" style="margin-top:10px" onclick="linksAddRow()">+ 사이트 추가</button>
+    <button class="btn" style="margin-top:16px" onclick="linksSave()">저장</button>`);
+}
+function linksSave(){
+  const L=[...document.querySelectorAll('#lkList .lk-row')].map(r=>{ const [a,b]=r.querySelectorAll('input'); let u=b.value.trim(); if(u&&!/^https?:\/\//i.test(u)) u='https://'+u; return {n:a.value.trim()||u.replace(/^https?:\/\/(www\.)?/i,'').split('/')[0], u}; }).filter(l=>l.u);
+  CONFIG.links=L; saveConfig(); closeSheet(); toast('저장했어요'); if(state.view==='home') renderHome();
+}
 function renderSettings(){
   const tones = [['C','기존 사이트 톤','가계부·레시피와 같은 남색',['#F3F3F0','#FFFFFF','#2D3E5C']],['A','증권앱 다크','검은 배경, 높은 대비',['#0F1115','#191C22','#4C7BD9']],['B','라이트 공부노트','아이보리 종이 느낌',['#FAF7F0','#FFFEFA','#5A4632']]];
   document.getElementById('v-set').innerHTML = `
