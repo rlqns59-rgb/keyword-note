@@ -570,6 +570,14 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 @media (max-width:640px){.term-in{grid-template-columns:1fr}}
 
 .cd .pin{font-style:normal;font-size:9px;margin-left:2px}
+
+.ind-tbl td{padding:10px 8px}
+.ind-tbl .nm1{display:flex;align-items:baseline;gap:10px;min-width:0}
+.ind-tbl .nm1 .nm{white-space:nowrap;flex:none}
+.ind-tbl .ds1{font-size:12px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:340px}
+.ind-tbl td.l{max-width:0;width:48%}
+.aw-btn.sm{padding:3px 8px;font-size:11px}
+@media (max-width:640px){.ind-tbl .ds1{display:none}.ind-tbl td.l{width:auto;max-width:none}}
 </style>
 </head>
 <body>
@@ -617,7 +625,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 10:50';
+var BUILD='2026-12-15 10:57';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1371,7 +1379,7 @@ function renderSector(){
   const left=dataStore.dayKeys().reduce((n,k)=>n+(dataStore.day(k).manual?0:(dataStore.day(k).stocks||[]).filter(needsReview).length),0);
   el.innerHTML=`
     <input class="search" placeholder="산업 · 테마 · 별칭 검색" value="${esc(S.q)}" oninput="state.sec.q=this.value;renderSecList()">
-    <div class="seg"><button class="${S.sort==='dict'?'on':''}" onclick="state.sec.sort='dict';renderSector()">기본 순</button><button class="${S.sort==='hit'?'on':''}" onclick="state.sec.sort='hit';renderSector()">최근 급등 많은 순</button></div>
+
     ${left?`<div class="fixbar">⚠ 검수 필요 ${left}종목은 테마가 정해져야 여기에 모여요<button onclick="go('kw','fix')">정리하기</button></div>`:''}
     <div id="secList"></div><div style="height:20px"></div>`;
   renderSecList();
@@ -1404,13 +1412,21 @@ function renderSecList(){
     const c=th.reduce((a,{x})=>a+(hits[x.theme]||[]).filter(h=>h.date>=since).length,0);
     const st=statOf(th.flatMap(({x})=>{ const ts=tstkOf(x.theme); return ts&&ts.stocks? ts.stocks.map(s=>s.code):[]; }));
     return {n,i,th,c,st}; });
-  const sum=rows.reduce((a,r)=>a+r.c,0); if(S.sort==='hit') rows.sort((a,b)=>b.c-a.c||a.i-b.i);
-  el.innerHTML=`<div class="sumline"><span>산업 <b class="num">${rows.length}</b></span><span>테마 <b class="num">${d.filter(x=>x.theme).length}</b></span><span>최근 30일 급등 <b class="num">${sum}</b>건</span>${qLabel()?`<span style="color:var(--ink3)">${qLabel()}</span>`:''}</div>
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="smallbtn" onclick="starAll()">⭐ 중요 메모 모아보기</button></div>
-    ${rows.map(r=>`<div class="box secbox2" role="button" onclick="secOpenInd(${r.i})">
-      <div class="t1"><h2>${esc(r.n||'(산업 없음)')}</h2><span class="badge num">테마 ${r.th.length}</span><a class="aw-btn" style="margin-left:auto" href="${esc(antUrl(r.n))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">앤트위키 ↗</a><span class="go">›</span></div>
-      <div class="t2">${editSpan('ind',`'${jsq(r.n)}'`,indDesc(r.n))}</div>
-      <div class="t3 num">${r.st.qn?`<span>오늘 ${sgn1(r.st.rate)}</span><span>시총 <b>${jo(r.st.cap)}</b></span>`:''}<span>관련주 <b>${r.st.n}</b>개</span>${r.c?`<span style="color:var(--up)">최근 30일 급등 ${r.c}건</span>`:''}</div></div>`).join('')}`;
+  const sum=rows.reduce((a,r)=>a+r.c,0), k=S.sort||'dict';
+  const val={rate:r=>r.st.qn?r.st.rate:-1e9, cap:r=>r.st.cap||0, th:r=>r.th.length, n:r=>r.st.n, hit:r=>r.c}[k];
+  if(val) rows.sort((a,b)=>val(b)-val(a)||a.i-b.i);
+  const th=(key,label,cls='')=>`<th class="${cls}" onclick="state.sec.sort=state.sec.sort==='${key}'?'dict':'${key}';renderSector()">${label}${k===key?' ↓':''}</th>`;
+  el.innerHTML=`<div class="sumline"><span>산업 <b class="num">${rows.length}</b></span><span>테마 <b class="num">${d.filter(x=>x.theme).length}</b></span><span>최근 30일 급등 <b class="num">${sum}</b>건</span>${qLabel()?`<span style="color:var(--ink3)">${qLabel()}</span>`:''}<button class="smallbtn" style="margin-left:auto" onclick="starAll()">⭐ 중요 메모</button></div>
+    <div class="card aw-card" style="margin-top:10px"><table class="aw-tbl ind-tbl"><thead><tr><th class="n">#</th><th class="l">이름 <span class="ds" style="font-weight:500">· 머리글을 누르면 정렬</span></th>${th('rate','오늘 등락')}${th('cap','시가총액','hm')}${th('th','테마','hm')}${th('n','관련주')}${th('hit','30일 급등')}<th class="hm"></th></tr></thead><tbody>
+    ${rows.map((r,j)=>`<tr class="rw" onclick="secOpenInd(${r.i})"><td class="n num">${j+1}</td>
+      <td class="l"><div class="nm1"><span class="nm"><i></i>${esc(r.n||'(산업 없음)')}</span><span class="ds1">${editSpan('ind',`'${jsq(r.n)}'`,indDesc(r.n))}</span></div></td>
+      <td class="num" style="white-space:nowrap">${r.st.qn?bar(r.st.rate)+sgn1(r.st.rate):'<span class="ds">-</span>'}</td>
+      <td class="num hm">${r.st.qn?jo(r.st.cap):'-'}</td>
+      <td class="num hm">${r.th.length}개</td>
+      <td class="num">${r.st.n}개</td>
+      <td class="num" style="${r.c?'color:var(--up);font-weight:700':'color:var(--ink3)'}">${r.c||'-'}</td>
+      <td class="hm" style="width:1%"><a class="aw-btn sm" href="${esc(antUrl(r.n))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">↗</a></td></tr>`).join('')}
+    </tbody></table></div>`;
 }
 function secToggle(el){ const n=dictInds(getDict())[+el.dataset.i]; el.open?state.sec.open.add(n):state.sec.open.delete(n); }
 function secFold(v){ document.querySelectorAll('.secbox').forEach(x=>x.open=v); }
