@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>키워드 노트</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2D3E5C">
+<meta name="apple-mobile-web-app-title" content="키워드 노트">
 <script type="module">
 /* =========================================================
    3차: Firebase 설정 — 웹 config는 공개돼도 되는 값 (보안은 Firestore 규칙으로 처리)
@@ -633,7 +639,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 11:01';
+var BUILD='2026-12-15 11:07';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
