@@ -735,7 +735,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-16 18:20';
+var BUILD='2026-12-16 18:40';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -3161,9 +3161,11 @@ function reviewItems(){
 function updateFixCount(){ const el=document.getElementById('fixCnt'); if(!el) return; const n=reviewItems().length; el.textContent=n; el.style.display=n?'inline-block':'none'; }
 function themeChips(target){
   const d=getDict().filter(x=>x.theme).slice().sort((a,b)=>(a.industry||'').localeCompare(b.industry||'')||a.theme.localeCompare(b.theme));
-  return `<div class="chips">${d.map(x=>`<button type="button" onclick="fillTheme('${target}','${esc(x.industry).replace(/'/g,'&#39;')}','${esc(x.theme).replace(/'/g,'&#39;')}')"><small>${esc(x.industry)}›</small>${esc(x.theme)}</button>`).join('')}</div>`;
+  return `<div class="chips" id="${target}C">${d.map(x=>`<button type="button" data-i="${esc((x.industry||'').toLowerCase())}" data-t="${esc((x.theme+','+(x.aliases||'')).toLowerCase())}" onclick="fillTheme('${target}','${esc(x.industry).replace(/'/g,'&#39;')}','${esc(x.theme).replace(/'/g,'&#39;')}')"><small>${esc(x.industry)}›</small>${esc(x.theme)}</button>`).join('')}</div>`;
 }
 function fillTheme(t,i,th){ const a=document.getElementById(t+'I'), b=document.getElementById(t+'T'); if(a) a.value=i; if(b) b.value=th; }
+function themeFilter(t){ const i=(document.getElementById(t+'I')?.value||'').trim().toLowerCase().replace(/\s+/g,''), th=(document.getElementById(t+'T')?.value||'').trim().toLowerCase().replace(/\s+/g,'');
+  document.querySelectorAll(`#${t}C>button`).forEach(b=>{ const bi=b.dataset.i.replace(/\s+/g,''), bt=b.dataset.t.replace(/\s+/g,''); b.style.display=(!i||bi.includes(i))&&(!th||bt.includes(th))?'':'none'; }); }
 function applyTheme(items, industry, theme, alias){
   industry=(industry||'').trim(); theme=(theme||'').trim();
   if(!theme){ toast('테마를 입력하거나 골라 주세요'); return false; }
@@ -3204,7 +3206,7 @@ function renderFix(){
           <span><span class="nm">${esc(it.s.name)}<small class="num">${it.date.slice(5).replace('-','/')}</small></span><div class="kw2">${(it.s.keywords||[]).map(x=>'#'+esc(x)).join(' ')||esc((it.s.reason||[])[0]||'')}</div></span>
           <span class="rt num">${pct(it.s.changeRate)}</span></label>`; }).join('')}
         <div class="fx-apply">
-          <div class="fx-in"><div><label>산업</label><input class="inp" id="fx${gi}I" placeholder="예) 전력"></div><div><label>테마</label><input class="inp" id="fx${gi}T" placeholder="예) 변압기"></div></div>
+          <div class="fx-in"><div><label>산업</label><input class="inp" id="fx${gi}I" oninput="themeFilter('fx${gi}')" placeholder="예) 전력"></div><div><label>테마</label><input class="inp" id="fx${gi}T" oninput="themeFilter('fx${gi}')" placeholder="예) 변압기"></div></div>
           ${themeChips('fx'+gi)}
           <label class="fx-chk"><input type="checkbox" id="fx${gi}A" ${allSel?'checked':''}>'${esc(g.name)}'를 이 테마의 별칭으로 저장</label>
           <button class="btn" id="fx${gi}B" style="height:44px;margin-top:10px" onclick="fixApply(${gi})">선택 ${nSel}개에 적용</button>
@@ -3234,7 +3236,7 @@ function openThemeFix(date,code){
   const orig=s.origIndustry||s.industry||'';
   openSheet(`<div class="ph"><h2>테마 정하기</h2><div class="bs">${esc(s.name)} · ${fmtDate(date)} · 원래 대구분 '${esc(orig)}'</div></div>
     <div class="fx-apply" style="margin-top:16px">
-      <div class="fx-in"><div><label>산업</label><input class="inp" id="f1I" value="${needsReview(s)?'':esc(s.industry)}" placeholder="예) 전력"></div><div><label>테마</label><input class="inp" id="f1T" value="${needsReview(s)?'':esc(s.theme)}" placeholder="예) 변압기"></div></div>
+      <div class="fx-in"><div><label>산업</label><input class="inp" id="f1I" oninput="themeFilter('f1')" value="${needsReview(s)?'':esc(s.industry)}" placeholder="예) 전력"></div><div><label>테마</label><input class="inp" id="f1T" oninput="themeFilter('f1')" value="${needsReview(s)?'':esc(s.theme)}" placeholder="예) 변압기"></div></div>
       ${themeChips('f1')}
       ${orig?`<label class="fx-chk"><input type="checkbox" id="f1A">'${esc(orig)}'를 이 테마의 별칭으로 저장</label>`:''}
     </div>
