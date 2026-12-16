@@ -732,7 +732,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-16 16:10';
+var BUILD='2026-12-16 17:30';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -2169,7 +2169,7 @@ function openCompany(code,nm){
   const c = dataStore.company(code);
   const s = (dataStore.stocks(state.date).find(x=>x.code===code)) || companyIndex().find(x=>x.code===code) || {name:nm||code,code};
   const name = c?c.name:(s.name||nm||code), nick = dataStore.nickname(code), q = quote(code);
-  const head = `<div class="ph"><h2>${esc(name)}<small class="num">${code}</small>${c&&c.sample?'<span class="sample">예시</span>':''} ${heart(code,name)}</h2>
+  const head = `<div class="ph"><h2>${esc(name)}<small class="num">${code}</small>${/^[0-9A-Z]{6}$/.test(code)?` <a class="rs-nv" style="font-size:12px;font-weight:600" href="${naver(code)}" target="_blank" rel="noopener">N증권</a>`:''}${c&&c.sample?'<span class="sample">예시</span>':''} ${heart(code,name)}</h2>
     ${nick?`<div class="nk">🏷 ${esc(nick)}</div>`:''}${c?`<div class="bs">${esc(c.basis)}</div>`:''}
     ${q?`<div class="sumline num" style="margin-top:8px"><span>${q[0].toLocaleString('ko-KR')}원 ${sgn(q[1])}</span><span>시총 <b>${jo(q[2])}</b></span><span style="color:var(--ink3)">${qLabel()}</span></div>`:''}</div>`;
   const wk = wikiOf('co',code), ed=(dataStore.secNotes()[secKey('co',code)]||{}).edits||{};
