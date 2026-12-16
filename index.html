@@ -569,8 +569,9 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .cd.today{background:var(--paper)!important}
 .stopbtn{height:28px;padding:0 12px;margin-left:8px;border-radius:8px;background:var(--up);color:#fff;font-size:12px;font-weight:700;vertical-align:middle}
 
-.sheet-nav{position:sticky;bottom:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;margin-top:10px;height:0;overflow:visible;transform:translateY(-78px)}
-.sheet-nav button{pointer-events:auto;width:32px;height:32px;border-radius:50%;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);font-size:11px;color:var(--ink2)}
+.sheet-nav{position:sticky;bottom:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;margin-top:10px;height:0;overflow:visible;transform:translate(16px,-70px);opacity:0;transition:opacity .25s}
+#sheet.scrolling .sheet-nav,.sheet-nav:hover{opacity:1}
+.sheet-nav button{pointer-events:auto;width:26px;height:26px;border-radius:50%;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);font-size:11px;color:var(--ink2)}
 .wsec[open]>summary{position:sticky;top:-1px;z-index:3;background:var(--bg);margin:-14px -16px 0;padding:12px 16px;border-radius:14px 14px 0 0;box-shadow:0 1px 0 var(--line)}
 .term-in{display:grid;grid-template-columns:1fr 1.6fr auto;gap:8px;margin-top:10px}
 @media (max-width:640px){.term-in{grid-template-columns:1fr}}
@@ -732,7 +733,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-16 17:40';
+var BUILD='2026-12-16 17:55';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -2152,7 +2153,7 @@ function secEditDict(){ Object.assign(state.dict,{ind:state.sec.ind,q:'',box:tru
 /* =========================================================
    시트 (회사 팝업 / 날짜 상세)
    ========================================================= */
-function openSheet(html){ const s=document.getElementById('sheet'), was=s.classList.contains('on'); s.innerHTML='<div class="grab"></div><button class="x" onclick="closeSheet()">✕</button>'+html+'<div class="sheet-nav"><button onclick="this.closest(\'#sheet\').scrollTo({top:0,behavior:\'smooth\'})" aria-label="맨 위로">▲</button><button onclick="const s=this.closest(\'#sheet\');s.scrollTo({top:s.scrollHeight,behavior:\'smooth\'})" aria-label="맨 아래로">▼</button></div>'; s.scrollTop=0; s.classList.add('on'); document.getElementById('dim').classList.add('on'); if(!was) history.pushState({sheet:1},''); }
+function openSheet(html){ const s=document.getElementById('sheet'), was=s.classList.contains('on'); s.innerHTML='<div class="grab"></div><button class="x" onclick="closeSheet()">✕</button>'+html+'<div class="sheet-nav"><button onclick="this.closest(\'#sheet\').scrollTo({top:0,behavior:\'smooth\'})" aria-label="맨 위로">▲</button><button onclick="const s=this.closest(\'#sheet\');s.scrollTo({top:s.scrollHeight,behavior:\'smooth\'})" aria-label="맨 아래로">▼</button></div>'; s.scrollTop=0; s.classList.add('on'); s.onscroll=()=>{ s.classList.add('scrolling'); clearTimeout(s._nt); s._nt=setTimeout(()=>s.classList.remove('scrolling'),1200); }; document.getElementById('dim').classList.add('on'); if(!was) history.pushState({sheet:1},''); }
 function closeSheet(fromPop){ document.getElementById('sheet').classList.remove('on'); document.getElementById('dim').classList.remove('on'); if(!fromPop && history.state&&history.state.sheet){ _popSkip=true; history.back(); } }
 let _popSkip=false;
 window.addEventListener('popstate',e=>{
