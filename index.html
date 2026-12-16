@@ -735,7 +735,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-16 18:40';
+var BUILD='2026-12-16 19:15';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1319,7 +1319,7 @@ function coWiki(code,name){
   const title=k=>{ const s=P.secs.find(s=>'s'+s.n===k); return s? `${s.n}. ${s.t}` : `${k.slice(1)}. 추가 항목`; };
   return `${w?`<div class="wk-date" style="margin-top:4px">📅 앤트위키 내용 ${esc(fmtT(w.at))} 입력${w.prev?` · 이전 입력 ${esc(fmtT(w.prev.at))} 보관`:''}</div>`:''}
     <div class="one" data-edit title="눌러서 수정" style="cursor:text" onclick="coOneEdit(this,'${code}')">${one?esc(one):'<span style="color:var(--ink3)">한 줄 소개를 적어 보세요</span>'} <span class="pen">✎</span></div>
-    ${P.facts.length?`<div class="facts">${P.facts.map(([k,v])=>`<div${k==='최대주주'||v.length>18?' class="w"':''}><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`:''}
+    ${P.facts.length?`<div class="facts">${P.facts.map(([k,v])=>{ if(k==='시가총액'){ const q=quote(code); if(q&&q[2]) v=jo(q[2]); } return [k,v]; }).map(([k,v])=>`<div${k==='최대주주'||v.length>18?' class="w"':''}><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`:''}
     ${slot('p')}${slot('r')}${slot('b')}
     ${others.map(k=>`<details class="pc wsec"><summary><h4>${esc(title(k))} ${mark(k)}${ed(k,title(k))}</h4><span class="tri">▶</span></summary><div class="aw-body">${T[k]?esc(T[k]):'<span style="color:var(--ink3)">비어 있어요. ✎를 눌러 채워 주세요.</span>'}</div></details>`).join('')}
     ${!w?'<div class="placeholder" style="margin-top:10px">앤트위키를 열어 페이지 전체를 복사한 뒤 붙여넣으면 항목별로 나눠 보여 줘요. 항목마다 ✎로 따로 붙여넣거나 고칠 수도 있어요. 토큰은 쓰지 않아요.</div>':''}
@@ -1593,7 +1593,7 @@ function renderRsDoc(el,id){
     <div class="memo-in">${mdArea('rsLogIn','',3)}<div class="row"><button class="smallbtn" onclick="rsLogAdd(${a})">남기기</button></div></div>
     ${(r.trash||[]).length?`<div class="rs-trash">🗑 지운 칸 ${r.trash.length}개 · ${r.trash.map((t,k)=>`<button class="lnk" onclick="rsRestoreBlock(${a},${k})">${esc(t.h||'(제목 없음)')} 되살리기</button>`).join(' ')}</div>`:''}
     <div style="height:30px"></div>`;
-  imgHydrate(el); rsColInit(el,id); rsNaverLinks(el,r); rsToc(el,r);
+  imgHydrate(el); rsColInit(el,id); rsLiveCaps(el,r); rsNaverLinks(el,r); rsToc(el,r);
   el.querySelectorAll('.rs-body').forEach(b=>{
     b.ondblclick=e=>{ if(b.classList.contains('rs-editing')||e.target.closest('a,.rs-rz')) return; if(_rsEd){ toast('먼저 편집 중인 칸을 저장하거나 취소해 주세요'); return; } rsInlineEdit(id,+b.dataset.b); };
     b.addEventListener('click',e=>{ if(_rsEd&&!b.classList.contains('rs-editing')&&!e.target.closest('a')) toast('지금은 위쪽에 테두리가 있는 칸만 고칠 수 있어요 · 이 칸은 저장 후 ✎ 수정이나 두 번 누르기'); });
@@ -1624,6 +1624,16 @@ function coNameRe(){   // 회사명 → 코드 (3글자 이상만: 흔한 낱말
   const m=new Map(L.filter(x=>x.code&&x.name&&x.name.length>=3).map(x=>[x.name,x.code]));
   const keys=[...m.keys()].sort((a,b)=>b.length-a.length);
   _coRe={L,m,re:keys.length?new RegExp(keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g'):null}; return _coRe;
+}
+function rsLiveCaps(el,r){   // 표 종목명 옆 (시총) → 최신 시세 시총으로 보여 주기(저장된 표는 그대로)
+  if(!isCloud()) return; const C=coNameRe(), P={}; (r.picks||[]).forEach(p=>p.code&&p.name&&(P[p.name]=p.code));
+  const capRe=/\(\s*약?\s*[\d,.]+\s*(조|억)\s*\)/, lbl=qLabel();
+  el.querySelectorAll('.rs-body').forEach(body=>{
+    body.querySelectorAll('table tr').forEach(tr=>{ const td=tr.querySelector('td'); if(!td) return;
+      const name=td.textContent.split('(')[0].replace(/[⭐★\s]/g,''); const code=P[name]||C.m.get(name); const q=code&&quote(code); if(!q||!q[2]) return;
+      const w=document.createTreeWalker(td,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ if(capRe.test(n.nodeValue)){ n.nodeValue=n.nodeValue.replace(capRe,`(${jo(q[2])})`); td.title=lbl; break; } } });
+    const w=document.createTreeWalker(body,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())) if(/시총\s*:\s*[\d./]+\s*종가\s*기준/.test(n.nodeValue)) n.nodeValue=n.nodeValue.replace(/시총\s*:\s*[\d./]+\s*종가\s*기준/,'시총 : '+lbl);
+  });
 }
 function rsNaverLinks(el,r){   // 본문 속 회사 이름 → 누르면 회사 카드
   const C=coNameRe(); (r.picks||[]).forEach(p=>p.code&&p.name&&!C.m.has(p.name)&&(C.m.set(p.name,p.code),C.re=null));
