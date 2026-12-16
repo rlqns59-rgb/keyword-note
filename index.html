@@ -732,7 +732,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-16 17:30';
+var BUILD='2026-12-16 17:40';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -2173,7 +2173,7 @@ function openCompany(code,nm){
     ${nick?`<div class="nk">🏷 ${esc(nick)}</div>`:''}${c?`<div class="bs">${esc(c.basis)}</div>`:''}
     ${q?`<div class="sumline num" style="margin-top:8px"><span>${q[0].toLocaleString('ko-KR')}원 ${sgn(q[1])}</span><span>시총 <b>${jo(q[2])}</b></span><span style="color:var(--ink3)">${qLabel()}</span></div>`:''}</div>`;
   const wk = wikiOf('co',code), ed=(dataStore.secNotes()[secKey('co',code)]||{}).edits||{};
-  const wiki = `${rsMentions(code)}<div class="sec-label">앤트위키로 공부하기</div>${coWiki(code,name)}${coTermsBlock(code,name,[wk?wk.text:'',...Object.values(ed),c?JSON.stringify(c.cards||{}):''].join('\n'))}`;
+  const wiki = `${rsMentions(code)}${coWiki(code,name)}${coTermsBlock(code,name,[wk?wk.text:'',...Object.values(ed),c?JSON.stringify(c.cards||{}):''].join('\n'))}`;
   // 편집 결과가 비어 있는 항목도 계속 보이게 (edits 객체가 빈 경우 keep 판정)
   if(!c){
     const r=(s.reason||[]).filter(x=>x&&x!=='-');
