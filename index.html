@@ -732,7 +732,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-16 10:13';
+var BUILD='2026-12-16 16:10';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1592,7 +1592,6 @@ function renderRsDoc(el,id){
     <div style="height:30px"></div>`;
   imgHydrate(el); rsColInit(el,id); rsNaverLinks(el,r); rsToc(el,r);
   el.querySelectorAll('.rs-body').forEach(b=>{
-    b.title='두 번 누르면 이 칸을 바로 고칠 수 있어요';
     b.ondblclick=e=>{ if(b.classList.contains('rs-editing')||e.target.closest('a,.rs-rz')) return; if(_rsEd){ toast('먼저 편집 중인 칸을 저장하거나 취소해 주세요'); return; } rsInlineEdit(id,+b.dataset.b); };
     b.addEventListener('click',e=>{ if(_rsEd&&!b.classList.contains('rs-editing')&&!e.target.closest('a')) toast('지금은 위쪽에 테두리가 있는 칸만 고칠 수 있어요 · 이 칸은 저장 후 ✎ 수정이나 두 번 누르기'); });
   });
