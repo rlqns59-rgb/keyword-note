@@ -732,7 +732,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-15 17:27';
+var BUILD='2026-12-16 10:13';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1747,7 +1747,22 @@ function htmlToMd(root){
 function rsInlineSave(){
   if(!_rsEd) return; const {id,i}=_rsEd, body=document.querySelector('.rs-editing'), h=document.querySelector(`.aw-h2[data-b="${i}"] .rs-ht`);
   const md=htmlToMd(body), hd=(h?h.textContent:'').trim(), r=rsGet(id), B=[...(r.blocks||[])];
-  const old=B[i]||{}; B[i]= (old.h===hd&&old.md===md)? old : {h:hd,md,prev:(old.h||old.md)?{h:old.h||'',md:old.md||'',at:nowKst()}:old.prev}; _rsEd=null; rsPut(id,{blocks:B}); toast('저장했어요'); renderResearch();
+  const old=B[i]||{}; B[i]= (old.h===hd&&old.md===md)? old : {h:hd,md,prev:(old.h||old.md)?{h:old.h||'',md:old.md||'',at:nowKst()}:old.prev}; _rsEd=null;
+  const sy=rsSyncPicks(B,r.picks||[]); rsPut(id,sy.n?{blocks:B,picks:sy.picks}:{blocks:B}); toast(sy.n?`저장했어요 · 탑픽 성적표 ${sy.n}종목 RS·시총도 표 기준으로 맞췄어요`:'저장했어요'); renderResearch();
+}
+/* 본문 표의 RS·시총 → 탑픽 성적표 (표는 읽기만, 고치지 않음) */
+function rsCapParse(t){ const m=String(t).replace(/,/g,'').match(/([\d.]+)\s*(조|억)/); return m? Math.round(parseFloat(m[1])*(m[2]==='조'?10000:1)) : null; }
+function rsSyncPicks(blocks,picks){
+  const clean=c=>c.replace(/<br>/g,'').replace(/<[^>]+>/g,'').replace(/\*+/g,'').replace(/⭐/g,'').trim();
+  const rows=[]; blocks.forEach(b=>(b.md||'').split('\n').forEach(l=>{ if(/^\s*\|/.test(l)&&!/^\s*\|\s*:?-/.test(l)) rows.push(l.trim().replace(/^\||\|$/g,'').split('|').map(clean)); }));
+  let n=0; const P=picks.map(p=>{
+    for(const c of rows){ const k=c.findIndex(x=>x.split('(')[0].trim()===p.name); if(k<0) continue;
+      const rs=c.slice(k+1).find(x=>/^\d{1,3}$/.test(x)); if(rs==null) continue;
+      const cap=rsCapParse((c[k].match(/\(([^)]*)\)/)||[])[1]||'') ?? rsCapParse(c.slice(k+1).find(x=>/^약?\s*[\d.,]+\s*(조|억)/.test(x))||'');
+      const q={...p, rs:+rs}; if(cap) q.capAt=cap;
+      if(q.rs!==p.rs||q.capAt!==p.capAt){ n++; return q; } return p; }
+    return p; });
+  return {picks:P,n};
 }
 function rsInlineCancel(){
   if(!_rsEd) return; const {id,i}=_rsEd, r=rsGet(id), b=(r.blocks||[])[i]; _rsEd=null;
