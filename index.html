@@ -302,7 +302,7 @@ input,textarea{font:inherit;color:inherit}
 /* sheet / popup */
 .dim{position:fixed;inset:0;background:rgba(20,19,17,.42);z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
 .dim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-height:90vh;overflow-y:auto;background:var(--paper);border-radius:22px 22px 0 0;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:10px 20px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-height:90vh;overflow-y:auto;background:var(--paper);border-radius:22px 22px 0 0;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:0 20px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 .sheet.on{transform:none}
 .sheet{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .sheet::-webkit-scrollbar{width:11px}
@@ -310,9 +310,9 @@ input,textarea{font:inherit;color:inherit}
 .sheet::-webkit-scrollbar-thumb{background:var(--line);border-radius:11px;border:3px solid transparent;background-clip:content-box}
 .sheet::-webkit-scrollbar-thumb:hover{background:var(--ink3);background-clip:content-box}
 @media (min-width:768px){.sheet{bottom:5vh;border-radius:22px;transform:translateY(110vh)}.sheet.on{transform:none}}
-.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 14px}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:10px auto 14px}
 .sheet .x{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:16px}
-.sheet .ph{position:sticky;top:0;z-index:10;background:var(--paper);margin:-29px -20px 0;padding:29px 20px 8px;border-bottom:1px solid var(--line)}
+.sheet .ph{position:sticky;top:0;z-index:10;background:var(--paper);margin:0 -20px;padding:10px 20px 8px;border-bottom:1px solid var(--line)}
 .sheet .grab{position:relative;z-index:11}
 .sheet.scrolling .ph{box-shadow:0 4px 10px rgba(0,0,0,.05)}
 .ph h2{font-size:21px;font-weight:800;letter-spacing:-.03em;padding-right:40px}
@@ -777,7 +777,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 16:15';
+var BUILD='2026-12-17 16:30';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
