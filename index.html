@@ -756,9 +756,9 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 /* =========================================================
    설정값 (2차: 설정 탭에서 수정)
    ========================================================= */
-const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
+const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 12:30';
+var BUILD='2026-12-17 12:45';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1010,7 +1010,7 @@ function renderHomeCore(){
 }
 /* ---- 홈: 테마 눌러 종목 보기 ---- */
 function homeStockRows(L){
-  return `<div class="hs-list">${L.map(x=>`<button class="hs-row" onclick="openCompany('${x.code}','${jsq(x.name)}')"><span class="nm">${esc(x.name)}${x.sub?`<small>${x.sub}</small>`:''}</span><span class="rt num up">${x.rate}</span>${x.reason?`<span class="rs">${esc(x.reason)}</span>`:''}</button>`).join('')}</div>`;
+  return `<div class="hs-list">${L.map(x=>`<button class="hs-row" onclick="openCompany('${x.code}','${jsq(x.name)}') onmouseenter="finOn(this,'${x.code}','${jsq(x.name)}')" onmouseleave="finOff()"><span class="nm">${esc(x.name)}${x.sub?`<small>${x.sub}</small>`:''}</span><span class="rt num up">${x.rate}</span>${x.reason?`<span class="rs">${esc(x.reason)}</span>`:''}</button>`).join('')}</div>`;
 }
 function homeThemeSheet(date,gi){
   const A=analyze(date), g=[...A.lead,...A.strong][gi]; if(!g) return;
@@ -1873,7 +1873,7 @@ function rsPickTable(r,id){
   if(V) P.sort((x,y)=>{ const u=V(x), v=V(y); return (typeof u==='string'? u.localeCompare(v,'ko') : v-u)*dir; });
   const th=(key,label,cls='')=>`<th class="${cls} srt" onclick="rsPSort('${key}')">${label}${k===key?(dir===1?' ↓':' ↑'):''}</th>`;
   return `${P.length?`<table class="aw-tbl"><thead><tr>${th('star','★','n')}${th('name','종목','l')}${th('cat','구분','l hm')}${th('cap','작성일 시총','hm')}${th('now','오늘 시총')}${th('chg','변화')}${th('ex','섹터 대비')}${th('rank','섹터 내 시총 순위','hm')}${th('rs','RS','hm')}<th></th></tr></thead><tbody>
-    ${P.map(p=>`<tr class="rw" onclick="${p.code?`openCompany('${p.code}','${jsq(p.name)}')`:`toast('종목코드를 못 찾았어요')`}">
+    ${P.map(p=>`<tr class="rw" onclick="${p.code?`openCompany('${p.code}','${jsq(p.name)}')`:`toast('종목코드를 못 찾았어요')`}"${p.code?` onmouseenter="finOn(this,'${p.code}','${jsq(p.name)}')" onmouseleave="finOff()"`:''}>
       <td class="n"><span role="button" class="rs-star ${p.star?'on':''}" onclick="event.stopPropagation();rsStar(${a},${p.i})">${p.star?'★':'☆'}</span></td>
       <td class="l"><div class="nm">${esc(p.name)}${p.code?` <a class="rs-nv" style="font-size:11px;font-weight:500" href="${naver(p.code)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">N증권</a>`:''}</div>${p.note?`<div class="ds">${esc(p.note)}</div>`:''}</td>
       <td class="l hm ds">${esc(p.cat||'')}</td>
@@ -2024,7 +2024,7 @@ function renderWatch(){
   const th=(key,label,cls='')=>`<th class="${cls}" onclick="state.wsort='${key}';renderWatch()">${label}${k===key?' ↓':''}</th>`;
   el.innerHTML=`<div class="aw-h2" style="margin-top:22px">관심종목 <small class="num">(${L.length}개)</small></div><div class="wk-date">${qLabel()}</div>
     <table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">종목</th><th class="hm">현재가</th>${th('rate','오늘 등락')}${th('cap','시가총액')}${th('at','담은 날','hm')}<th></th></tr></thead><tbody>
-    ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}')"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}</div><div class="ds num">${s.code}</div></td>
+    ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}') onmouseenter="finOn(this,'${s.code}','${jsq(s.name)}')" onmouseleave="finOff()"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}</div><div class="ds num">${s.code}</div></td>
       <td class="num hm">${s.q?s.q[0].toLocaleString('ko-KR')+'원':'-'}</td><td class="num">${s.q?bar(s.q[1])+sgn(s.q[1]):'<span class="ds">시세 없음</span>'}</td><td class="num">${s.q?jo(s.q[2]):'-'}</td>
       <td class="num hm" style="color:var(--ink3);font-size:12px">${esc(String(s.at||'').slice(5).replace('-','/'))}</td><td>${heart(s.code,s.name)}</td></tr>`).join('')}</tbody></table><div style="height:20px"></div>`;
 }
@@ -2231,7 +2231,7 @@ function finPlace(el){
   c.style.left=left+'px'; c.style.top=top+'px';
 }
 function finOn(el,code,name){
-  if(!matchMedia('(hover:hover)').matches) return;
+  if(!matchMedia('(hover:hover)').matches||CONFIG.fincard===0) return;
   clearTimeout(FIN_T);
   FIN_T=setTimeout(()=>{
     const c=document.getElementById('finCard'); if(!c) return;
@@ -2242,7 +2242,7 @@ function finOn(el,code,name){
       c.innerHTML=finHtml(code,name,d); finPlace(el);
     });
     c.dataset.code=code;
-  },220);
+  },350);
 }
 function finOff(){ clearTimeout(FIN_T); const c=document.getElementById('finCard'); if(c){ c.classList.remove('on'); c.dataset.code=''; } }
 addEventListener('scroll',()=>{ const c=document.getElementById('finCard'); if(c&&c.classList.contains('on')) finOff(); },true);
@@ -2546,6 +2546,8 @@ function openDesign(again){
       <div class="cur">현재: ${(BGS.find(b=>b[0]===(CONFIG.bg||''))||BGS[0])[1]}${mode==='dark'?' · 어둡게 화면에서는 적용되지 않아요':''}</div></div>
     <div class="dz"><div class="lbl">글씨와 카드</div><div class="chips">${FONTS.map(f=>`<button class="chip${font===f[0]?' on':''}" style="font-family:${f[2].replace(/"/g,"'")}" onclick="designSet('font','${f[0]}')">${f[1]}</button>`).join('')}</div></div>
     <div class="dz"><div class="lbl">화면</div><div class="chips"><button class="chip${mode==='light'?' on':''}" onclick="designSet('mode','light')">밝게</button><button class="chip${mode==='dark'?' on':''}" onclick="designSet('mode','dark')">어둡게</button></div></div>
+    <div class="dz"><div class="lbl">종목 미리보기</div><div class="chips"><button class="chip${CONFIG.fincard!==0?' on':''}" onclick="designSet('fincard',1)">켜기</button><button class="chip${CONFIG.fincard===0?' on':''}" onclick="designSet('fincard',0)">끄기</button></div>
+      <div class="cur">종목에 마우스를 올리면 캔들차트와 시총·PER이 떠요 (PC만)</div></div>
     <div class="note">선택은 저장되고, 로그인한 다른 기기에도 함께 적용됩니다.</div>`;
   if(again&&document.getElementById('sheet').classList.contains('on')){ document.getElementById('sheet').innerHTML='<div class="grab"></div><button class="x" onclick="closeSheet()">✕</button>'+html; return; }
   openSheet(html);
@@ -2673,7 +2675,7 @@ async function reqResume(id){   // 새로고침 뒤에도 저장된 요청 상�
 }
 
 function loadConfig(){ const c=dataStore.config(); if(c) Object.assign(CONFIG,c,{today:CONFIG.today}); applyTone(); }
-function saveConfig(){ const {minRate,minValue,leadCount,tone,color,font,mode,bg,channels,links}=CONFIG; dataStore.setConfig({minRate,minValue,leadCount,tone,color,font,mode,bg:bg||'',channels:[...channels],links:(links||[]).map(l=>({n:l.n,u:l.u}))}); }
+function saveConfig(){ const {minRate,minValue,leadCount,tone,color,font,mode,bg,channels,links,fincard}=CONFIG; dataStore.setConfig({minRate,minValue,leadCount,tone,color,font,mode,fincard:fincard===0?0:1,bg:bg||'',channels:[...channels],links:(links||[]).map(l=>({n:l.n,u:l.u}))}); }
 function linksBox(){
   const L=CONFIG.links||[];
   return `<details class="box"><summary><span class="tri">▶</span><h2>유용한 사이트</h2><span class="badge num">${L.length}</span><span class="r" role="button" onclick="event.preventDefault();event.stopPropagation();linksEdit()">✎ 수정</span></summary>
