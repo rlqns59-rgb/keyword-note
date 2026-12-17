@@ -771,7 +771,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 14:40';
+var BUILD='2026-12-17 15:00';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1492,6 +1492,27 @@ function coTermHide(el,code,name,t){
 }
 function coTermShowAll(code,name){ secNoteSet('co',code,{hideT:[]}); coReopen(code,name,'숨긴 용어를 모두 되살렸어요'); }
 function coTermFocus(){ const el=document.getElementById('termT'); if(!el){ toast('용어 입력칸을 찾지 못했어요'); return; } el.scrollIntoView({block:'center',behavior:'smooth'}); setTimeout(()=>el.focus(),300); }
+function coCardBtn(code,name,has){
+  const wk=wikiOf('co',code), src=wk&&wk.text? '붙여넣은 앤트위키 내용을 재료로' : 'DART·뉴스를 읽어';
+  return `<div class="pc" style="margin-top:10px">
+    <h4>📋 핵심 포인트가 아직 없어요</h4>
+    <p style="font-size:13px;color:var(--ink2)">${src} 매출 구성·최근 실적·주요 고객·리스크를 한눈에 보이게 정리합니다. 노트북에서 처리되며 1~2분 걸려요.</p>
+    <div class="row" style="margin-top:8px"><button class="smallbtn" onclick="coMakeCard('${code}','${jsq(name)}')">핵심 포인트 만들기</button></div>
+    <div class="req" id="req-c_${esc(code)}">${reqText('c_'+code)}</div></div>`;
+}
+function coMakeCard(code,name){
+  if(!isCloud()){ toast('로그인해야 만들 수 있어요'); return; }
+  const rid='c_'+code;
+  if(REQ[rid]&&(REQ[rid].st==='wait'||REQ[rid].st==='run')){ toast('이미 만드는 중이에요'); return; }
+  const n=dataStore.secNotes()[secKey('co',code)]||{}, wk=wikiOf('co',code);
+  antReqSend(rid,{type:'card', code, name, url:n.url||'', hasWiki:!!(wk&&wk.text)}, async()=>{
+    const d=await FB.read(`companies/${code}`);
+    if(d){ DB.c.companies[code]=companyFromFs(code,d); snapSave(); coReopen(code,name,'핵심 포인트를 만들었어요'); }
+    else toast('카드를 받지 못했어요');
+  });
+  const e=document.getElementById('req-'+rid); if(e) e.innerHTML=reqText(rid);
+  toast('노트북에 요청을 보냈어요');
+}
 function coReopen(code,name,msg){ toast(msg); const sh=document.getElementById('sheet'), y=sh.scrollTop; openCompany(code,name); sh.scrollTop=y; }
 function coTermAdd(code,name){
   const t=document.getElementById('termT').value.trim(), m=document.getElementById('termM').value.trim(); if(!t||!m){ toast('용어와 뜻을 모두 적어 주세요'); return; }
@@ -2351,13 +2372,14 @@ function openCompany(code,nm){
   // 편집 결과가 비어 있는 항목도 계속 보이게 (edits 객체가 빈 경우 keep 판정)
   if(!c){
     const r=(s.reason||[]).filter(x=>x&&x!=='-');
-    openSheet(head+wiki+(r.length?`<div class="sec-label">오늘 오른 이유</div><div class="pc"><p>${r.map(esc).join('<br>')}</p></div>`:''));
+    openSheet(head+coCardBtn(code,name,false)+wiki+(r.length?`<div class="sec-label">오늘 오른 이유</div><div class="pc"><p>${r.map(esc).join('<br>')}</p></div>`:''));
     return;
   }
   const tn = {up:'▲',down:'▼',flat:'–'};
   openSheet(head+`
     <div class="one">${esc(c.oneLine)}</div>
-    <div class="sec-label">핵심 포인트</div>
+    <div class="sec-label">핵심 포인트<span class="r" role="button" onclick="coMakeCard('${code}','${jsq(name)}')" style="font-weight:600;font-size:12px;color:var(--accent)">↻ 다시 만들기</span></div>
+    <div class="req" id="req-c_${esc(code)}">${reqText('c_'+code)}</div>
     <ul class="pts">${c.points.map(p=>`<li><span>${esc(p[0])}</span>${esc(p[1])}</li>`).join('')}</ul>
     <div class="sec-label">상세 분석</div>
     <div class="pc"><h4>🏭 무엇을 파나</h4><p>${esc(c.cards.what)}</p></div>
