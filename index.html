@@ -776,7 +776,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 15:45';
+var BUILD='2026-12-17 15:55';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1499,6 +1499,19 @@ function coTermShowAll(code,name){ secNoteSet('co',code,{hideT:[]}); coReopen(co
 function coTermFocus(){ const el=document.getElementById('termT'); if(!el){ toast('용어 입력칸을 찾지 못했어요'); return; } el.scrollIntoView({block:'center',behavior:'smooth'}); setTimeout(()=>el.focus(),300); }
 function coChartBox(code){
   return `<div class="sec-label">최근 60일</div><div class="pc" id="coChart-${esc(code)}" style="padding:10px 12px"><div class="ds" style="font-size:12px">불러오는 중…</div></div>`;
+}
+async function coCardResume(code,name){
+  const id='c_'+code;
+  if(REQ[id]||!isCloud()||!window.FB||!FB.read) return;
+  try{
+    const r=await FB.read(`antReq/${id}`); if(!r||!['wait','run','error'].includes(r.status)) return;
+    REQ[id]={t0:Date.parse(r.at)||Date.now(), st:r.status, err:r.status==='error'?errWhy(r.error):'', prog:r.progress||''};
+    const e=document.getElementById('req-'+id); if(e) e.innerHTML=reqText(id);
+    if(r.status!=='error') reqPoll(id,r.at,async()=>{
+      const d=await FB.read(`companies/${code}`);
+      if(d){ DB.c.companies[code]=companyFromFs(code,d); snapSave(); coReopen(code,name,'핵심 포인트를 만들었어요'); }
+    });
+  }catch(e){}
 }
 function coChartFill(code){
   Promise.resolve(finFetch(code)).then(d=>{
@@ -2389,7 +2402,7 @@ function openCompany(code,nm){
   // 편집 결과가 비어 있는 항목도 계속 보이게 (edits 객체가 빈 경우 keep 판정)
   if(!c){
     const r=(s.reason||[]).filter(x=>x&&x!=='-');
-    openSheet(head+coCardBtn(code,name,false)+coChartBox(code)+wikiTop+termsBlk+(r.length?`<div class="sec-label">오늘 오른 이유</div><div class="pc"><p>${r.map(esc).join('<br>')}</p></div>`:'')); coChartFill(code);
+    openSheet(head+coCardBtn(code,name,false)+coChartBox(code)+wikiTop+termsBlk+(r.length?`<div class="sec-label">오늘 오른 이유</div><div class="pc"><p>${r.map(esc).join('<br>')}</p></div>`:'')); coChartFill(code); coCardResume(code,name);
     return;
   }
   const tn = {up:'▲',down:'▼',flat:'–'};
@@ -2410,7 +2423,7 @@ function openCompany(code,nm){
     ${coTermList(code,name,c.terms)}
     ${termsBlk}
     <div class="foot-links"><a href="https://dart.fss.or.kr/" target="_blank" rel="noopener">DART 원문 ↗</a></div>`);
-  coChartFill(code);
+  coChartFill(code); coCardResume(code,name);
 }
 function dayMemoBox(key){
   const d=dataStore.day(key), m=d&&d.dayMemo||'';
