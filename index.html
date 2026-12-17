@@ -213,6 +213,11 @@ input,textarea{font:inherit;color:inherit}
 .rank{display:flex;flex-direction:column}
 .rank .it{display:grid;grid-template-columns:28px 1fr auto;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
 .rank .it:last-child{border-bottom:0}
+.rank .dtg:last-child .it{border-bottom:0}
+.rank .dtg .it{cursor:pointer}
+.rank .dtg .it:hover .t{color:var(--accent)}
+.rank .dtg .tri2{color:var(--ink3);font-size:12px;transition:transform .15s}
+.rank .dtg .hs-list{padding:2px 0 12px}
 .rank .no{font-weight:800;font-size:17px;color:var(--ink3)}
 .rank .it:first-child .no{color:var(--up)}
 .rank .t{font-weight:700}
@@ -763,7 +768,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 13:15';
+var BUILD='2026-12-17 13:30';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -2332,13 +2337,18 @@ function dayMemoSave(key,v){
   else cloudWrite([{p:`days/${key}`, d:{dayMemo:v}, merge:true}]);
   d.dayMemo=v; toast(v?'메모를 저장했어요':'메모를 지웠어요'); if(state.view==='home') renderHome(); else rerender();
 }
+function dtToggle(el){
+  const b=el.nextElementSibling, t=el.querySelector('.tri2'); if(!b) return;
+  b.hidden=!b.hidden; if(t){ t.textContent=b.hidden?'▾':'▴'; }
+}
 function openDate(key){
   const A = analyze(key);
   openSheet(`<div class="ph"><h2 class="num">${fmtDate(key)}<small>${dowOf(key)}요일</small></h2><div class="bs">급등 ${A.stocks.length}종목</div></div>
     <div class="sec-label">주도 테마 · 산업 강세</div>
-    <div class="rank">${[...A.lead,...A.strong].map(g=>`<div class="it" style="grid-template-columns:auto 1fr auto;gap:10px">
+    <div class="rank">${[...A.lead,...A.strong].map(g=>`<div class="dtg"><div class="it" style="grid-template-columns:auto 1fr auto auto;gap:10px" onclick="dtToggle(this)">
       <span class="tag ${g.type}" style="font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px">${g.type==='lead'?'주도':'산업'}</span>
-      <span class="t">${esc(g.theme)}<small class="num">${g.count}종목 · 평균 ${eok(g.avgValue)}</small></span><span class="r num">${pct(g.avgRate)}</span></div>`).join('')}</div>
+      <span class="t">${esc(g.theme)}<small class="num">${g.count}종목 · 평균 ${eok(g.avgValue)}</small></span><span class="r num">${pct(g.avgRate)}</span><span class="tri2">▾</span></div>
+      <div hidden>${homeStockRows((g.items||[]).map(x=>({code:x.code,name:x.name,rate:pct(x.changeRate),sub:`${esc(x.theme||'')} · ${eok(x.tradingValue||0)}`,reason:(x.reason||[])[0]||''})))}</div></div>`).join('')}</div>
     ${dayMemoBox(key)}
     ${reasonPanel(key)}
     <button class="btn" onclick="closeSheet();state.date='${key}';go('kw','today')">이 날 카드 보기</button>`); reqResume('r_'+key);
