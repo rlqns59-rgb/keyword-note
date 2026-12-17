@@ -768,7 +768,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 13:40';
+var BUILD='2026-12-17 13:50';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -2212,15 +2212,20 @@ function finSvg(A){
        + bars + ax(hi-pad) + ax((hi+lo)/2) + ax(lo+pad) + '</svg>'
        + '<div class="fc-dt"><span>'+esc(A[0].d||'')+'</span><span>'+esc(A[A.length-1].d||'')+'</span></div>';
 }
-function finRows(d){
+function finRows(code,d){
   const R=[], n=v=>Number(v);
-  if(d.cap!=null) R.push(['시가총액', jo(n(d.cap))]);
+  /* 오늘 시세로 다시 계산: 시총이 바뀐 배수만큼 PER·PBR도 같이 움직인다 */
+  const q=(typeof quote==='function')? quote(code) : null;
+  const live=!!(q&&q[2]&&n(d.cap)>0), k=live? n(q[2])/n(d.cap) : 1;
+  if(q){ R.push(['현재가', n(q[0]).toLocaleString('ko-KR')+'원']); R.push(['오늘 등락', sgn1(n(q[1]))]); }
+  if(live) R.push(['시가총액', jo(n(q[2]))]);
+  else if(d.cap!=null) R.push(['시가총액', jo(n(d.cap))]);
   if(d.sales!=null) R.push(['매출', jo(n(d.sales))]);
   if(d.salesYoY!=null) R.push(['매출YoY', sgn1(n(d.salesYoY))]);
   if(d.op!=null) R.push(['영업이익', jo(n(d.op))]);
   if(d.opYoY!=null) R.push(['영익YoY', sgn1(n(d.opYoY))]);
-  if(d.per!=null) R.push(['PER', n(d.per).toFixed(1)+'배']);
-  if(d.pbr!=null) R.push(['PBR', n(d.pbr).toFixed(2)+'배']);
+  if(d.per!=null) R.push(['PER', (n(d.per)*k).toFixed(1)+'배']);
+  if(d.pbr!=null) R.push(['PBR', (n(d.pbr)*k).toFixed(2)+'배']);
   if(d.roe!=null) R.push(['ROE', n(d.roe).toFixed(1)+'%']);
   if(d.eps!=null) R.push(['EPS', Math.round(n(d.eps)).toLocaleString('ko-KR')+'원']);
   if(!R.length) return '<div class="fc-no">재무 데이터가 없어요</div>';
@@ -2231,9 +2236,10 @@ function finHtml(code,name,d){
   if(d===undefined) return hd+'<div class="fc-no">불러오는 중…</div>';
   if(!d) return hd+'<div class="fc-no">'+(isCloud()?'아직 수집되지 않은 종목이에요':'로그인하면 보여요')+'</div>';
   const chg=(d.chg60!=null)?sgn1(Number(d.chg60)):'';
+  const q=(typeof quote==='function')? quote(code) : null;
   return hd+'<div class="fc-body"><div class="fc-chart"><div class="fc-top"><span>최근 60일</span>'+chg+'</div>'
-    + finSvg(d.ohlc)+'</div><div class="fc-st">'+finRows(d)+'</div></div>'
-    + '<div class="fc-ft">'+(d.fy?esc(d.fy)+' 기준':'')+(d.at?' · '+esc(String(d.at).slice(5,10))+' 갱신':'')+'</div>';
+    + finSvg(d.ohlc)+'</div><div class="fc-st">'+finRows(code,d)+'</div></div>'
+    + '<div class="fc-ft">'+(q?'시총·PER·PBR 오늘 시세 기준 · ':'')+'실적 '+(d.fy?esc(d.fy):'-')+' 기준'+(d.at?' · '+esc(String(d.at).slice(5,10))+' 갱신':'')+'</div>';
 }
 function finPlace(el){
   const c=document.getElementById('finCard'), r=el.getBoundingClientRect(), b=c.getBoundingClientRect();
