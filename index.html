@@ -768,7 +768,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 13:50';
+var BUILD='2026-12-17 14:20';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1172,7 +1172,7 @@ function secUrlSave(v){ v=v.trim(); if(v&&!/^https?:\/\//.test(v)){ toast('https
 function indDesc(n){ const x=dataStore.secNotes()[secKey('ind',n)]; return x&&x.desc!=null? x.desc : (IND_DESC[n]||''); }
 function secNoteSet(type,name,patch){   // 메모·설명을 한 문서에 함께 저장
   const k=secKey(type,name), o={...(dataStore.secNotes()[k]||{}), type, name, ...patch, updatedAt:new Date(Date.now()+9*36e5).toISOString().replace('Z','+09:00')};
-  const keep=['memo','desc','url','memos','wiki','items','one','edits','terms'].some(f=>{ const v=o[f]; return Array.isArray(v)? v.length : v!=null&&v!==''; });
+  const keep=['memo','desc','url','memos','wiki','items','one','edits','terms','hideT'].some(f=>{ const v=o[f]; return Array.isArray(v)? v.length : v!=null&&v!==''; });
   dataStore.setSecNote(k, keep? o : null);
 }
 function secDescSave(v){ const n=state.sec.ind; v=v.replace(/\s+/g,' ').trim(); secNoteSet('ind',n,{desc:v===(IND_DESC[n]||'')?null:v}); toast('저장했어요'); }
@@ -1461,6 +1461,24 @@ function coTermsBlock(code,name,text){
     ${memos.map(m=>`<div class="mm"><div><div class="dt num">${esc(fmtT(m.t))}</div><div class="tx">${esc(m.text)}</div></div><div class="ops"><span class="mdel" role="button" onclick="coMemoDel(this,${a},'${m.id}')">✕</span></div></div>`).join('')}
     <div class="memo-in"><textarea class="memo-ta" id="coMemoIn" rows="2" style="field-sizing:content" placeholder="이 회사에 대해 공부한 내용을 남겨 보세요"></textarea><div class="row"><button class="smallbtn" onclick="coMemoAdd(${a})">남기기</button></div></div>`;
 }
+function coHidden(code){ return ((dataStore.secNotes()[secKey('co',code)]||{}).hideT||[]).map(x=>x.t); }
+function coTermList(code,name,T){
+  const H=coHidden(code), a=`'${code}','${jsq(name)}'`;
+  const L=(T||[]).filter(t=>!H.includes(t[0]));
+  return `<div class="terms" style="border:0;padding-top:4px">
+    ${L.length?L.map(t=>`<p><b>${esc(t[0])}</b> · ${esc(t[1])} <span class="mdel" role="button" title="아는 용어라 숨기기" onclick="coTermHide(this,${a},'${jsq(t[0])}')">✕</span></p>`).join('')
+      :'<p class="ds" style="font-size:12px">표시할 용어가 없어요</p>'}
+    ${H.length?`<div class="ds" style="font-size:11px;margin-top:6px">숨긴 용어 ${H.length}개 <span role="button" style="color:var(--accent);font-weight:600" onclick="coTermShowAll(${a})">되살리기</span></div>`:''}
+  </div>`;
+}
+function coTermHide(el,code,name,t){
+  if(!el.dataset.arm){ el.dataset.arm=1; el.textContent='숨길까요?'; el.classList.add('arm'); return; }
+  const n=dataStore.secNotes()[secKey('co',code)]||{}, H=n.hideT||[];
+  if(!H.some(x=>x.t===t)) secNoteSet('co',code,{hideT:[...H,{t}]});
+  coReopen(code,name,'숨겼어요');
+}
+function coTermShowAll(code,name){ secNoteSet('co',code,{hideT:[]}); coReopen(code,name,'숨긴 용어를 모두 되살렸어요'); }
+function coTermFocus(){ const el=document.getElementById('termT'); if(!el){ toast('용어 입력칸을 찾지 못했어요'); return; } el.scrollIntoView({block:'center',behavior:'smooth'}); setTimeout(()=>el.focus(),300); }
 function coReopen(code,name,msg){ toast(msg); const sh=document.getElementById('sheet'), y=sh.scrollTop; openCompany(code,name); sh.scrollTop=y; }
 function coTermAdd(code,name){
   const t=document.getElementById('termT').value.trim(), m=document.getElementById('termM').value.trim(); if(!t||!m){ toast('용어와 뜻을 모두 적어 주세요'); return; }
@@ -2332,8 +2350,8 @@ function openCompany(code,nm){
     <div class="pc"><h4>🔔 최근 이슈 <span style="font-weight:500;color:var(--ink3);font-size:12px">30일</span></h4>
       ${c.issues.map(i=>`<div class="iss"><span class="tn ${i[0]}">${tn[i[0]]}</span><span class="dt num">${esc(i[1])}</span><span>${esc(i[2])}</span></div>`).join('')}</div>
     <div class="pc"><h4>⚠️ 리스크</h4><p>${esc(c.cards.risk)}</p></div>
-    <div class="sec-label">용어</div>
-    <div class="terms" style="border:0;padding-top:4px">${c.terms.map(t=>`<p><b>${esc(t[0])}</b> · ${esc(t[1])}</p>`).join('')}</div>
+    <div class="sec-label">용어<span class="r" role="button" onclick="coTermFocus()" style="font-weight:600;font-size:12px;color:var(--accent)">＋ 내 용어 추가</span></div>
+    ${coTermList(code,name,c.terms)}
     ${wiki}
     <div class="foot-links"><a href="https://dart.fss.or.kr/" target="_blank" rel="noopener">DART 원문 ↗</a></div>`);
 }
