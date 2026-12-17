@@ -711,7 +711,10 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .fincard .fc-chart{flex:1 1 280px;min-width:0}
 .fincard .fc-top{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-bottom:2px}
 .fincard .fc-dt{display:flex;justify-content:space-between;font-size:10px;color:var(--ink3);margin-top:2px}
-.fincard .fc-ax{fill:var(--ink3);font-size:9px}
+.fc-ax{fill:var(--ink3);font-size:9px}
+.fc-dt{display:flex;justify-content:space-between;font-size:10px;color:var(--ink3);margin-top:2px}
+.fc-no{font-size:12px;color:var(--ink3);padding:18px 0;text-align:center}
+.fc-top{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-bottom:2px}
 .fincard .fc-st{flex:0 0 150px;font-size:11.5px}
 .fincard .fc-st div{display:flex;justify-content:space-between;gap:8px;padding:2.5px 0;border-bottom:1px solid var(--line)}
 .fincard .fc-st div:last-child{border-bottom:0}
@@ -771,7 +774,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 15:20';
+var BUILD='2026-12-17 15:35';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1500,7 +1503,7 @@ function coChartFill(code){
     const el=document.getElementById('coChart-'+code); if(!el) return;
     if(!d||!d.ohlc||!d.ohlc.length){ el.innerHTML='<div class="ds" style="font-size:12px">'+(isCloud()?'아직 일봉이 수집되지 않은 종목이에요':'로그인하면 보여요')+'</div>'; return; }
     const chg=(d.chg60!=null)?sgn1(Number(d.chg60)):'';
-    el.innerHTML='<div class="fc-top" style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-bottom:2px"><span>60일 등락</span>'+chg+'</div>'+finSvg(d.ohlc);
+    el.innerHTML='<div class="fc-top"><span>60일 등락</span>'+chg+'</div>'+finSvg(d.ohlc,800,200);
   }).catch(()=>{});
 }
 function coCardBtn(code,name,has){
@@ -2256,10 +2259,10 @@ function finFetch(code){
     .then(d=>{ FIN[code]=d; return d; });
   return FIN[code];
 }
-function finSvg(A){
+function finSvg(A,W,H){
   if(!A||A.length<2) return '<div class="fc-no">차트 데이터가 없어요</div>';
   A=A.slice(-60);
-  const W=300,H=124,PR=46,cw=(W-PR)/A.length;
+  W=W||300; H=H||124; const PR=Math.round(W*0.15), cw=(W-PR)/A.length;
   let lo=Infinity,hi=-Infinity;
   A.forEach(b=>{ const l=+b.l,h=+b.h; if(l<lo)lo=l; if(h>hi)hi=h; });
   if(!isFinite(lo)||!isFinite(hi)) return '<div class="fc-no">차트 데이터가 없어요</div>';
@@ -2272,7 +2275,7 @@ function finSvg(A){
          + '<rect x="'+(x-bw/2).toFixed(1)+'" y="'+yt.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1,yb-yt).toFixed(1)+'" fill="'+col+'"/>';
   }).join('');
   const ax=v=>'<text x="'+(W-PR+6)+'" y="'+Math.min(H-2,Math.max(9,y(v)+3)).toFixed(1)+'" class="fc-ax">'+Math.round(v).toLocaleString('ko-KR')+'</text>';
-  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="124" preserveAspectRatio="none" style="display:block">'
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;height:auto">'
        + bars + ax(hi-pad) + ax((hi+lo)/2) + ax(lo+pad) + '</svg>'
        + '<div class="fc-dt"><span>'+esc(A[0].d||'')+'</span><span>'+esc(A[A.length-1].d||'')+'</span></div>';
 }
