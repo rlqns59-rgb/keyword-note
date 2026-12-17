@@ -45,8 +45,9 @@ async function write(ops){
 /* 읽기: 로그인 때 한 번에 전부 (화면은 메모리 캐시로 동기 렌더) */
 async function load(){
   const base = `users/${uid}`, col = p => getDocs(collection(db, `${base}/${p}`));
-  const [s, dict, days, cos, quiz, meta, notes, tstk, quotes] = await Promise.all([ getDoc(doc(db, `${base}/settings/main`)), col('themeDict'), col('days'), col('companies'), col('quiz'),
-    getDoc(doc(db, `${base}/meta/collector`)).catch(()=>null), col('sectorNotes'), col('themeStocks').catch(()=>null), getDoc(doc(db, `${base}/meta/quotes`)).catch(()=>null) ]);
+  const [s, dict, days, cos, quiz, meta, notes, tstk, quotes, rsmap, idx] = await Promise.all([ getDoc(doc(db, `${base}/settings/main`)), col('themeDict'), col('days'), col('companies'), col('quiz'),
+    getDoc(doc(db, `${base}/meta/collector`)).catch(()=>null), col('sectorNotes'), col('themeStocks').catch(()=>null), getDoc(doc(db, `${base}/meta/quotes`)).catch(()=>null),
+    getDoc(doc(db, `${base}/meta/rs`)).catch(()=>null), getDoc(doc(db, `${base}/meta/index`)).catch(()=>null) ]);
   const dayArr = days.docs.map(d=>({ id:d.id, data:d.data(), stocks:[] }));
   for(let i=0;i<dayArr.length;i+=20){
     await Promise.all(dayArr.slice(i,i+20).map(async d=>{ const ss = await col(`days/${d.id}/stocks`); d.stocks = ss.docs.map(x=>({ id:x.id, data:x.data() })); }));
@@ -59,6 +60,8 @@ async function load(){
     notes: notes.docs.map(d=>({ id:d.id, data:d.data() })),
     tstk: tstk? tstk.docs.map(d=>({ id:d.id, data:d.data() })) : [],
     quotes: quotes&&quotes.exists()? quotes.data() : null,
+    rsmap: rsmap&&rsmap.exists()? rsmap.data() : null,
+    idx: idx&&idx.exists()? idx.data() : null,
     collector: meta&&meta.exists()? meta.data() : null };
 }
 window.FB = {
@@ -768,7 +771,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 14:20';
+var BUILD='2026-12-17 14:40';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1165,6 +1168,16 @@ const IND_DESC = {'바이오·헬스케어':'약과 의료기기로 병을 막�
 const ANT_SLUG = {'바이오·헬스케어':'bio-healthcare','통신':'telecom','반도체':'semiconductor','IT 서비스·SW':'it-service-sw','2차전지':'battery-renewable','항공·방산·우주':'aero-defense-space','미디어·엔터·게임':'media-ent-game','자동차·모빌리티':'auto-mobility','전력·에너지·신재생':'energy','조선·해운':'shipbuilding-shipping','건설·시멘트·부동산':'construction-realestate','디스플레이':'display','인물·정치·정책':'person-politics','금융':'finance','로봇':'robotics','화학·소재':'chem-materials','자원·원자재':'resource-materials','유통·소매·패션·화장품':'retail-fashion-beauty','기상·날씨':'weather','음식료·농수산':'food-agri-fishery'};
 const ANT_URL = Object.fromEntries(Object.entries(ANT_SLUG).map(([k,v])=>[k,'https://www.ant.wiki/themes/'+v]));
 const quote = code => isCloud()&&DB.c.quotes&&DB.c.quotes.q? DB.c.quotes.q[code] : null;   // [현재가, 등락률, 시총(억)]
+/* RS: meta/rs 는 {code:백분위} 한 문서. 없으면 화면에 표시하지 않는다 */
+const rsOf = code => { const M=isCloud()&&DB.c.rsmap; const v=M&&(M.r?M.r[code]:M[code]); return (typeof v==='number')? v : null; };
+const rsBase = () => { const I=isCloud()&&DB.c.idx; if(!I) return null; const a=I.kospi&&I.kospi.w, b=I.kosdaq&&I.kosdaq.w; const L=[a,b].filter(x=>typeof x==='number'); return L.length? Math.max(...L) : null; };
+function rsCell(v){
+  if(v==null) return '<span class="ds">-</span>';
+  const b=rsBase(), strong=(b==null? v>=70 : (v>b && v>=70));
+  return `<b style="color:${strong?'var(--up)':'var(--ink3)'};font-weight:${strong?'700':'500'}">${v}</b>`;
+}
+const rsMedian = codes => { const L=codes.map(rsOf).filter(v=>v!=null).sort((a,b)=>a-b); if(!L.length) return null; const m=L.length>>1; return L.length%2? L[m] : Math.round((L[m-1]+L[m])/2); };
+function rsNote(){ const b=rsBase(), I=isCloud()&&DB.c.idx; return b==null?'':`기준 지수 RS ${b}${I&&I.date?` · ${I.date.slice(5).replace('-','/')}`:''}`; }
 const jo = v => v>=10000? (v/10000).toFixed(v>=100000?0:1)+'조' : Math.round(v).toLocaleString('ko-KR')+'억';
 const sgn = v => `<b style="color:${v>0?'var(--up)':v<0?'var(--down)':'var(--ink3)'}">${v>0?'+':''}${v.toFixed(2)}%</b>`;
 function antUrl(n){ const x=dataStore.secNotes()[secKey('ind',n)]; return (x&&x.url)||ANT_URL[n]||'https://www.ant.wiki/themes'; }
@@ -2075,17 +2088,18 @@ function renderSector(){
 }
 function themeTable(rows,hits,since,showInd){
   const k=state.sec.tsort||'dict';
-  const R=rows.map(o=>({...o, st:themeStat(o.x.theme), h:(hits[o.x.theme]||[]).filter(t=>t.date>=since).length}));
-  const val={rate:o=>o.st&&o.st.qn?o.st.rate:-1e9, cap:o=>o.st?o.st.cap:-1, n:o=>o.st?o.st.n:0, hit:o=>o.h}[k];
+  const R=rows.map(o=>({...o, st:themeStat(o.x.theme), h:(hits[o.x.theme]||[]).filter(t=>t.date>=since).length, rsv:rsMedian((((tstkOf(o.x.theme)||{}).stocks)||[]).map(z=>z.code))}));
+  const val={rate:o=>o.st&&o.st.qn?o.st.rate:-1e9, cap:o=>o.st?o.st.cap:-1, n:o=>o.st?o.st.n:0, hit:o=>o.h, rs:o=>o.rsv==null?-1:o.rsv}[k];
   if(val) R.sort((a,b)=>val(b)-val(a));
   const th=(key,label,cls='')=>`<th class="${cls}" onclick="event.stopPropagation();state.sec.tsort=state.sec.tsort==='${key}'?'dict':'${key}';renderSector()">${label}${k===key?' ↓':''}</th>`;
   if(!R.length) return '<div class="placeholder" style="margin-top:12px">아직 테마가 없어요</div>';
-  return `<table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">이름</th>${th('rate','오늘 등락')}${th('cap','시가총액','hm')}${th('n','관련주')}</tr></thead><tbody>
+  return `<table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">이름</th>${th('rate','오늘 등락')}${th('rs','RS')}${th('cap','시가총액','hm')}${th('n','관련주')}</tr></thead><tbody>
     ${R.map((o,j)=>{ const x=o.x, st=o.st;
       return `<tr class="rw" onclick="secOpenTheme(${o.i})"><td class="n num">${j+1}</td>
         <td class="l">${showInd?`<div class="ds" style="color:var(--accent);font-weight:700">${esc(x.industry)}</div>`:''}<div class="nm"><i></i>${esc(x.theme)}${memosOf('theme',x.theme).length||wikiOf('theme',x.theme)?' <span style="font-size:12px">📝</span>':''}</div>
           <div class="ds">${editSpan('theme',o.i,x.desc)}</div></td>
         <td class="num" style="white-space:nowrap">${st&&st.qn?bar(st.rate)+sgn1(st.rate):'<span class="ds">-</span>'}</td>
+        <td class="num">${rsCell(o.rsv)}</td>
         <td class="num hm">${st&&st.qn?jo(st.cap):'-'}</td>
         <td class="num" style="white-space:nowrap">${st?st.n+'개':'-'}${o.h?`<div class="ds" style="justify-content:flex-end;color:var(--up)">급등 ${o.h}</div>`:''}</td></tr>`; }).join('')}
     </tbody></table>`;
@@ -2236,6 +2250,7 @@ function finRows(code,d){
   const q=(typeof quote==='function')? quote(code) : null;
   const live=!!(q&&q[2]&&n(d.cap)>0), k=live? n(q[2])/n(d.cap) : 1;
   if(q){ R.push(['현재가', n(q[0]).toLocaleString('ko-KR')+'원']); R.push(['오늘 등락', sgn1(n(q[1]))]); }
+  { const rv=rsOf(code), b=rsBase(); if(rv!=null) R.push(['RS', rsCell(rv)+(b!=null?` <span style="color:var(--ink3);font-weight:400">(지수 ${b})</span>`:'')]); }
   if(live) R.push(['시가총액', jo(n(q[2]))]);
   else if(d.cap!=null) R.push(['시가총액', jo(n(d.cap))]);
   if(d.sales!=null) R.push(['매출', jo(n(d.sales))]);
@@ -2292,13 +2307,13 @@ function secStocks(x){
   const ts=tstkOf(x.theme), S=state.sec, i=getDict().indexOf(x), rid='m_'+secKey('theme',x.theme);
   const head=n=>`<div class="aw-h2"><span class="no">2.</span>관련주 ${n?`<small class="num">(${n}개)</small>`:''}<span class="act"><a class="aw-btn" href="https://search.naver.com/search.naver?query=${encodeURIComponent(x.theme+' 관련주')}" target="_blank" rel="noopener">인터넷에서 찾기 ↗</a>${x.url?`<a class="aw-btn" href="${esc(x.url)}" target="_blank" rel="noopener">앤트위키 ↗</a>`:''}${isCloud()?`<button class="aw-btn" onclick="antMembers(${i})">↻ 새로고침</button>`:''}</span></div><div class="req" id="req-${esc(rid)}">${reqText(rid)}</div>`;
   if(!ts||!ts.stocks||!ts.stocks.length) return head()+`<div class="placeholder" style="margin-top:12px">${isCloud()?'아직 관련주가 없어요. 오른쪽 ↻ 관련주 새로고침을 누르면 앤트위키에서 가져옵니다.':'로그인하면 관련주가 보여요.'}</div>`;
-  const k=S.ssort||'cap', rows=ts.stocks.map(s=>({...s,q:quote(s.code)})), v=s=>!s.q?-1e15: k==='rate'?s.q[1] : k==='price'?s.q[0] : s.q[2];
+  const k=S.ssort||'cap', rows=ts.stocks.map(s=>({...s,q:quote(s.code),rsv:rsOf(s.code)})), v=s=> k==='rs'? (s.rsv==null?-1:s.rsv) : (!s.q?-1e15: k==='rate'?s.q[1] : k==='price'?s.q[0] : s.q[2]);
   rows.sort((a,b)=>v(b)-v(a));
   const th=(key,label,cls='')=>`<th class="${cls}" onclick="state.sec.ssort='${key}';renderSector()">${label}${k===key?' ↓':''}</th>`;
-  return head(rows.length)+`<div class="wk-date">${qLabel()}${ts.at?` · 목록 ${esc(fmtT(ts.at).slice(5,10).replace('-','/'))} 갱신`:''}</div>
-    <table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">종목</th>${th('price','현재가','hm')}${th('rate','오늘 등락')}${th('cap','시가총액')}<th style="width:34px"></th></tr></thead><tbody>
+  return head(rows.length)+`<div class="wk-date">${qLabel()}${rsNote()?' · '+rsNote():''}${ts.at?` · 목록 ${esc(fmtT(ts.at).slice(5,10).replace('-','/'))} 갱신`:''}</div>
+    <table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">종목</th>${th('price','현재가','hm')}${th('rate','오늘 등락')}${th('rs','RS')}${th('cap','시가총액')}<th style="width:34px"></th></tr></thead><tbody>
     ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}')" onmouseenter="finOn(this,'${s.code}','${jsq(s.name)}')" onmouseleave="finOff()"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}${wikiOf('co',s.code)?' <span style="font-size:12px">📝</span>':''}</div><div class="ds num">${s.code} <a class="nv" href="${naver(s.code)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">N 증권</a></div></td>
-      <td class="num hm">${s.q?s.q[0].toLocaleString('ko-KR')+'원':'-'}</td><td class="num" style="white-space:nowrap">${s.q?bar(s.q[1])+sgn(s.q[1]):'<span class="ds">시세 없음</span>'}</td><td class="num">${s.q?jo(s.q[2]):'-'}</td>
+      <td class="num hm">${s.q?s.q[0].toLocaleString('ko-KR')+'원':'-'}</td><td class="num" style="white-space:nowrap">${s.q?bar(s.q[1])+sgn(s.q[1]):'<span class="ds">시세 없음</span>'}</td><td class="num">${rsCell(s.rsv)}</td><td class="num">${s.q?jo(s.q[2]):'-'}</td>
       <td>${heart(s.code,s.name)}</td></tr>`).join('')}</tbody></table>`;
 }
 function secEditDict(){ Object.assign(state.dict,{ind:state.sec.ind,q:'',box:true}); go('set'); const b=document.getElementById('dictBox'); if(b) b.parentNode.scrollIntoView(); window.scrollBy(0,-70); }
@@ -2951,7 +2966,7 @@ function buildCache(raw){
   (raw.companies||[]).forEach(x=>c.companies[x.id]=companyFromFs(x.id,x.data));
   (raw.quiz||[]).forEach(x=>c.quiz[x.id]=x.data);
   (raw.notes||[]).forEach(x=>c.notes[x.id]=x.data);
-  c.tstk={}; (raw.tstk||[]).forEach(x=>c.tstk[x.id]=x.data); c.quotes=raw.quotes||null;
+  c.tstk={}; (raw.tstk||[]).forEach(x=>c.tstk[x.id]=x.data); c.quotes=raw.quotes||null; c.rsmap=raw.rsmap||null; c.idx=raw.idx||null;
   c.collector = raw.collector||null;
   return c;
 }
