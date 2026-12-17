@@ -64,6 +64,7 @@ async function load(){
 window.FB = {
   uid: () => uid,
   async read(p){ const x=await getDoc(ref(p)); return x.exists()? x.data() : null; },
+  async readAny(p){ try{ const x=await getDoc(doc(db,p)); return x.exists()? x.data() : null; }catch(e){ return null; } },
   async readCol(p){ const q=await getDocs(collection(db, `users/${uid}/${p}`)); return q.docs.map(d=>({id:d.id, data:d.data()})); },
   write,
   async signIn(){
@@ -685,6 +686,27 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 .hs-row:hover{outline:1px solid var(--line)}
 .hs-row .nm{font-weight:700}.hs-row .nm small{display:block;font-weight:500;font-size:12px;color:var(--ink3)}
 .hs-row .rt{font-weight:700;color:var(--up)}.hs-row .rs{grid-column:1/-1;font-size:13px;color:var(--ink2)}
+/* 종목 호버 카드 (미니 캔들 + 재무) */
+.fincard{position:fixed;z-index:120;display:none;width:470px;max-width:calc(100vw - 24px);
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 6px 28px rgba(0,0,0,.14);
+  padding:12px 14px;pointer-events:none}
+.fincard.on{display:block}
+.fincard .fc-hd{display:flex;align-items:baseline;gap:6px;margin-bottom:8px}
+.fincard .fc-nm{font-weight:700;font-size:14px;color:var(--ink)}
+.fincard .fc-cd{font-size:11px;color:var(--ink3)}
+.fincard .fc-body{display:flex;gap:12px;align-items:flex-start}
+.fincard .fc-chart{flex:1 1 280px;min-width:0}
+.fincard .fc-top{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-bottom:2px}
+.fincard .fc-dt{display:flex;justify-content:space-between;font-size:10px;color:var(--ink3);margin-top:2px}
+.fincard .fc-ax{fill:var(--ink3);font-size:9px}
+.fincard .fc-st{flex:0 0 150px;font-size:11.5px}
+.fincard .fc-st div{display:flex;justify-content:space-between;gap:8px;padding:2.5px 0;border-bottom:1px solid var(--line)}
+.fincard .fc-st div:last-child{border-bottom:0}
+.fincard .fc-st span{color:var(--ink3)}
+.fincard .fc-st b{color:var(--ink);font-weight:600}
+.fincard .fc-no{font-size:12px;color:var(--ink3);padding:18px 0;text-align:center}
+.fincard .fc-ft{font-size:10px;color:var(--ink3);margin-top:7px;text-align:right}
+@media (max-width:760px){ .fincard{display:none!important} }
 </style>
 </head>
 <body>
@@ -728,6 +750,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
 <div class="dim" id="dim"></div>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
+<div class="fincard" id="finCard"></div>
 
 <script>
 /* =========================================================
@@ -735,7 +758,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-16 19:15';
+var BUILD='2026-12-17 12:30';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -2147,6 +2170,83 @@ function antMembers(i){
     const q=await FB.read('meta/quotes'); if(q) DB.c.quotes=q; toast(`${x.theme} 관련주를 새로 가져왔어요`); });
   renderSector();
 }
+/* ---------- 종목 호버 카드 (stockFin) ---------- */
+var FIN={}, FIN_T=null;
+function finFetch(code){
+  if(FIN[code]!==undefined) return Promise.resolve(FIN[code]);
+  if(!isCloud()||!window.FB) { FIN[code]=null; return Promise.resolve(null); }
+  FIN[code]=FB.read('stockFin/'+code)
+    .then(d=>d||(FB.readAny?FB.readAny('stockFin/'+code):null))
+    .catch(()=>null)
+    .then(d=>{ FIN[code]=d; return d; });
+  return FIN[code];
+}
+function finSvg(A){
+  if(!A||A.length<2) return '<div class="fc-no">차트 데이터가 없어요</div>';
+  A=A.slice(-60);
+  const W=300,H=124,PR=46,cw=(W-PR)/A.length;
+  let lo=Infinity,hi=-Infinity;
+  A.forEach(b=>{ const l=+b.l,h=+b.h; if(l<lo)lo=l; if(h>hi)hi=h; });
+  if(!isFinite(lo)||!isFinite(hi)) return '<div class="fc-no">차트 데이터가 없어요</div>';
+  const pad=(hi-lo)*0.06||Math.max(1,hi*0.02); lo-=pad; hi+=pad;
+  const y=v=>H-((v-lo)/(hi-lo||1))*H, bw=Math.max(1.6,cw*0.62);
+  const bars=A.map((b,i)=>{
+    const x=i*cw+cw/2, col=(+b.c>=+b.o)?'var(--up)':'var(--down)';
+    const yt=y(Math.max(+b.o,+b.c)), yb=y(Math.min(+b.o,+b.c));
+    return '<line x1="'+x.toFixed(1)+'" y1="'+y(+b.h).toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+y(+b.l).toFixed(1)+'" stroke="'+col+'" stroke-width="1"/>'
+         + '<rect x="'+(x-bw/2).toFixed(1)+'" y="'+yt.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1,yb-yt).toFixed(1)+'" fill="'+col+'"/>';
+  }).join('');
+  const ax=v=>'<text x="'+(W-PR+6)+'" y="'+Math.min(H-2,Math.max(9,y(v)+3)).toFixed(1)+'" class="fc-ax">'+Math.round(v).toLocaleString('ko-KR')+'</text>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="124" preserveAspectRatio="none" style="display:block">'
+       + bars + ax(hi-pad) + ax((hi+lo)/2) + ax(lo+pad) + '</svg>'
+       + '<div class="fc-dt"><span>'+esc(A[0].d||'')+'</span><span>'+esc(A[A.length-1].d||'')+'</span></div>';
+}
+function finRows(d){
+  const R=[], n=v=>Number(v);
+  if(d.cap!=null) R.push(['시가총액', jo(n(d.cap))]);
+  if(d.sales!=null) R.push(['매출', jo(n(d.sales))]);
+  if(d.salesYoY!=null) R.push(['매출YoY', sgn1(n(d.salesYoY))]);
+  if(d.op!=null) R.push(['영업이익', jo(n(d.op))]);
+  if(d.opYoY!=null) R.push(['영익YoY', sgn1(n(d.opYoY))]);
+  if(d.per!=null) R.push(['PER', n(d.per).toFixed(1)+'배']);
+  if(d.pbr!=null) R.push(['PBR', n(d.pbr).toFixed(2)+'배']);
+  if(d.roe!=null) R.push(['ROE', n(d.roe).toFixed(1)+'%']);
+  if(d.eps!=null) R.push(['EPS', Math.round(n(d.eps)).toLocaleString('ko-KR')+'원']);
+  if(!R.length) return '<div class="fc-no">재무 데이터가 없어요</div>';
+  return R.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
+}
+function finHtml(code,name,d){
+  const hd='<div class="fc-hd"><span class="fc-nm">'+esc(name)+'</span><span class="fc-cd">'+esc(code)+'</span></div>';
+  if(d===undefined) return hd+'<div class="fc-no">불러오는 중…</div>';
+  if(!d) return hd+'<div class="fc-no">'+(isCloud()?'아직 수집되지 않은 종목이에요':'로그인하면 보여요')+'</div>';
+  const chg=(d.chg60!=null)?sgn1(Number(d.chg60)):'';
+  return hd+'<div class="fc-body"><div class="fc-chart"><div class="fc-top"><span>최근 60일</span>'+chg+'</div>'
+    + finSvg(d.ohlc)+'</div><div class="fc-st">'+finRows(d)+'</div></div>'
+    + '<div class="fc-ft">'+(d.fy?esc(d.fy)+' 기준':'')+(d.at?' · '+esc(String(d.at).slice(5,10))+' 갱신':'')+'</div>';
+}
+function finPlace(el){
+  const c=document.getElementById('finCard'), r=el.getBoundingClientRect(), b=c.getBoundingClientRect();
+  let left=r.right+12; if(left+b.width>innerWidth-10) left=Math.max(10,r.left-b.width-12);
+  let top=r.top-8; if(top+b.height>innerHeight-10) top=Math.max(10,innerHeight-b.height-10);
+  c.style.left=left+'px'; c.style.top=top+'px';
+}
+function finOn(el,code,name){
+  if(!matchMedia('(hover:hover)').matches) return;
+  clearTimeout(FIN_T);
+  FIN_T=setTimeout(()=>{
+    const c=document.getElementById('finCard'); if(!c) return;
+    c.innerHTML=finHtml(code,name,FIN[code]&&FIN[code].then?undefined:FIN[code]);
+    c.classList.add('on'); finPlace(el);
+    Promise.resolve(finFetch(code)).then(d=>{
+      if(!c.classList.contains('on')||c.dataset.code!==code) return;
+      c.innerHTML=finHtml(code,name,d); finPlace(el);
+    });
+    c.dataset.code=code;
+  },220);
+}
+function finOff(){ clearTimeout(FIN_T); const c=document.getElementById('finCard'); if(c){ c.classList.remove('on'); c.dataset.code=''; } }
+addEventListener('scroll',()=>{ const c=document.getElementById('finCard'); if(c&&c.classList.contains('on')) finOff(); },true);
+
 function secStocks(x){
   const ts=tstkOf(x.theme), S=state.sec, i=getDict().indexOf(x), rid='m_'+secKey('theme',x.theme);
   const head=n=>`<div class="aw-h2"><span class="no">2.</span>관련주 ${n?`<small class="num">(${n}개)</small>`:''}<span class="act"><a class="aw-btn" href="https://search.naver.com/search.naver?query=${encodeURIComponent(x.theme+' 관련주')}" target="_blank" rel="noopener">인터넷에서 찾기 ↗</a>${x.url?`<a class="aw-btn" href="${esc(x.url)}" target="_blank" rel="noopener">앤트위키 ↗</a>`:''}${isCloud()?`<button class="aw-btn" onclick="antMembers(${i})">↻ 새로고침</button>`:''}</span></div><div class="req" id="req-${esc(rid)}">${reqText(rid)}</div>`;
@@ -2156,7 +2256,7 @@ function secStocks(x){
   const th=(key,label,cls='')=>`<th class="${cls}" onclick="state.sec.ssort='${key}';renderSector()">${label}${k===key?' ↓':''}</th>`;
   return head(rows.length)+`<div class="wk-date">${qLabel()}${ts.at?` · 목록 ${esc(fmtT(ts.at).slice(5,10).replace('-','/'))} 갱신`:''}</div>
     <table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">종목</th>${th('price','현재가','hm')}${th('rate','오늘 등락')}${th('cap','시가총액')}<th style="width:34px"></th></tr></thead><tbody>
-    ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}')"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}${wikiOf('co',s.code)?' <span style="font-size:12px">📝</span>':''}</div><div class="ds num">${s.code} <a class="nv" href="${naver(s.code)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">N 증권</a></div></td>
+    ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}')" onmouseenter="finOn(this,'${s.code}','${jsq(s.name)}')" onmouseleave="finOff()"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}${wikiOf('co',s.code)?' <span style="font-size:12px">📝</span>':''}</div><div class="ds num">${s.code} <a class="nv" href="${naver(s.code)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">N 증권</a></div></td>
       <td class="num hm">${s.q?s.q[0].toLocaleString('ko-KR')+'원':'-'}</td><td class="num" style="white-space:nowrap">${s.q?bar(s.q[1])+sgn(s.q[1]):'<span class="ds">시세 없음</span>'}</td><td class="num">${s.q?jo(s.q[2]):'-'}</td>
       <td>${heart(s.code,s.name)}</td></tr>`).join('')}</tbody></table>`;
 }
