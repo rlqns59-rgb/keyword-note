@@ -777,7 +777,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 16:40';
+var BUILD='2026-12-17 16:50';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1505,7 +1505,14 @@ async function coCardResume(code,name){
   const id='c_'+code;
   if(REQ[id]||!isCloud()||!window.FB||!FB.read) return;
   try{
-    const r=await FB.read(`antReq/${id}`); if(!r||!['wait','run','error'].includes(r.status)) return;
+    const r=await FB.read(`antReq/${id}`); if(!r) return;
+    if(r.status==='done'){   // 완료로 끝났는데 카드가 비어 있으면 그대로 알려 준다
+      const d=await FB.read(`companies/${code}`);
+      const miss=[]; if(!d) miss.push('문서 없음'); else { if(!d.oneLine) miss.push('한 줄 요약'); if(!d.points||!d.points.length) miss.push('핵심 포인트'); }
+      if(miss.length){ const e=document.getElementById('req-'+id); if(e) e.innerHTML=`<span style="color:var(--up)">⚠ 지난 요청은 완료로 끝났지만 ${esc(miss.join('·'))}가 비어 있어요 · 노트북의 카드 작성 단계를 확인해 주세요</span>`; }
+      return;
+    }
+    if(!['wait','run','error'].includes(r.status)) return;
     REQ[id]={t0:Date.parse(r.at)||Date.now(), st:r.status, err:r.status==='error'?errWhy(r.error):'', prog:r.progress||''};
     const e=document.getElementById('req-'+id); if(e) e.innerHTML=reqText(id);
     if(r.status!=='error') reqPoll(id,r.at,async()=>{
