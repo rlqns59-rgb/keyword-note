@@ -758,7 +758,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 12:45';
+var BUILD='2026-12-17 12:55';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1010,7 +1010,7 @@ function renderHomeCore(){
 }
 /* ---- 홈: 테마 눌러 종목 보기 ---- */
 function homeStockRows(L){
-  return `<div class="hs-list">${L.map(x=>`<button class="hs-row" onclick="openCompany('${x.code}','${jsq(x.name)}') onmouseenter="finOn(this,'${x.code}','${jsq(x.name)}')" onmouseleave="finOff()"><span class="nm">${esc(x.name)}${x.sub?`<small>${x.sub}</small>`:''}</span><span class="rt num up">${x.rate}</span>${x.reason?`<span class="rs">${esc(x.reason)}</span>`:''}</button>`).join('')}</div>`;
+  return `<div class="hs-list">${L.map(x=>`<button class="hs-row" onclick="openCompany('${x.code}','${jsq(x.name)}')" onmouseenter="finOn(this,'${x.code}','${jsq(x.name)}')" onmouseleave="finOff()"><span class="nm">${esc(x.name)}${x.sub?`<small>${x.sub}</small>`:''}</span><span class="rt num up">${x.rate}</span>${x.reason?`<span class="rs">${esc(x.reason)}</span>`:''}</button>`).join('')}</div>`;
 }
 function homeThemeSheet(date,gi){
   const A=analyze(date), g=[...A.lead,...A.strong][gi]; if(!g) return;
@@ -1666,7 +1666,8 @@ function rsNaverLinks(el,r){   // 본문 속 회사 이름 → 누르면 회사 
     L.forEach(t=>{ if(t.parentNode.closest('a,th,figcaption')) return; const v=t.nodeValue; C.re.lastIndex=0; const M=[...v.matchAll(C.re)]; if(!M.length) return;
       const f=document.createDocumentFragment(); let p=0;
       M.forEach(m=>{ f.append(v.slice(p,m.index)); const a=document.createElement('a'), code=C.m.get(m[0]); a.href=naver(code); a.className='rs-nv'; a.textContent=m[0]; a.title='회사 카드 열기';
-        a.onclick=e=>{ if(e.ctrlKey||e.metaKey) return; e.preventDefault(); openCompany(code,m[0]); }; f.append(a); p=m.index+m[0].length; });
+        a.onclick=e=>{ if(e.ctrlKey||e.metaKey) return; e.preventDefault(); openCompany(code,m[0]); };
+        a.onmouseenter=()=>finOn(a,code,m[0]); a.onmouseleave=finOff; f.append(a); p=m.index+m[0].length; });
       f.append(v.slice(p)); t.replaceWith(f); });
   });
 }
@@ -2024,7 +2025,7 @@ function renderWatch(){
   const th=(key,label,cls='')=>`<th class="${cls}" onclick="state.wsort='${key}';renderWatch()">${label}${k===key?' ↓':''}</th>`;
   el.innerHTML=`<div class="aw-h2" style="margin-top:22px">관심종목 <small class="num">(${L.length}개)</small></div><div class="wk-date">${qLabel()}</div>
     <table class="aw-tbl"><thead><tr><th class="n">#</th><th class="l">종목</th><th class="hm">현재가</th>${th('rate','오늘 등락')}${th('cap','시가총액')}${th('at','담은 날','hm')}<th></th></tr></thead><tbody>
-    ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}') onmouseenter="finOn(this,'${s.code}','${jsq(s.name)}')" onmouseleave="finOff()"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}</div><div class="ds num">${s.code}</div></td>
+    ${rows.map((s,j)=>`<tr class="rw" onclick="openCompany('${s.code}','${jsq(s.name)}')" onmouseenter="finOn(this,'${s.code}','${jsq(s.name)}')" onmouseleave="finOff()"><td class="n num">${j+1}</td><td class="l"><div class="nm">${esc(s.name)}</div><div class="ds num">${s.code}</div></td>
       <td class="num hm">${s.q?s.q[0].toLocaleString('ko-KR')+'원':'-'}</td><td class="num">${s.q?bar(s.q[1])+sgn(s.q[1]):'<span class="ds">시세 없음</span>'}</td><td class="num">${s.q?jo(s.q[2]):'-'}</td>
       <td class="num hm" style="color:var(--ink3);font-size:12px">${esc(String(s.at||'').slice(5).replace('-','/'))}</td><td>${heart(s.code,s.name)}</td></tr>`).join('')}</tbody></table><div style="height:20px"></div>`;
 }
@@ -2226,7 +2227,8 @@ function finHtml(code,name,d){
 }
 function finPlace(el){
   const c=document.getElementById('finCard'), r=el.getBoundingClientRect(), b=c.getBoundingClientRect();
-  let left=r.right+12; if(left+b.width>innerWidth-10) left=Math.max(10,r.left-b.width-12);
+  let left=r.left-b.width-12;
+  if(left<10){ left=r.right+12; if(left+b.width>innerWidth-10) left=Math.max(10,innerWidth-b.width-10); }
   let top=r.top-8; if(top+b.height>innerHeight-10) top=Math.max(10,innerHeight-b.height-10);
   c.style.left=left+'px'; c.style.top=top+'px';
 }
