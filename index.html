@@ -763,7 +763,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 13:05';
+var BUILD='2026-12-17 13:15';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -2177,7 +2177,7 @@ function antMembers(i){
   renderSector();
 }
 /* ---------- 종목 호버 카드 (stockFin) ---------- */
-var FIN={}, FIN_T=null;
+var FIN={}, FIN_T=null, FIN_EL=null;
 function finFetch(code){
   if(FIN[code]!==undefined) return Promise.resolve(FIN[code]);
   if(!isCloud()||!window.FB) { FIN[code]=null; return Promise.resolve(null); }
@@ -2239,7 +2239,7 @@ function finPlace(el){
 }
 function finOn(el,code,name){
   if(!matchMedia('(hover:hover)').matches||CONFIG.fincard===0) return;
-  clearTimeout(FIN_T);
+  clearTimeout(FIN_T); FIN_EL=el;
   FIN_T=setTimeout(()=>{
     const c=document.getElementById('finCard'); if(!c) return;
     c.innerHTML=finHtml(code,name,FIN[code]&&FIN[code].then?undefined:FIN[code]);
@@ -2251,8 +2251,13 @@ function finOn(el,code,name){
     c.dataset.code=code;
   },350);
 }
-function finOff(){ clearTimeout(FIN_T); const c=document.getElementById('finCard'); if(c){ c.classList.remove('on'); c.dataset.code=''; } }
-addEventListener('scroll',()=>{ const c=document.getElementById('finCard'); if(c&&c.classList.contains('on')) finOff(); },true);
+function finOff(){ clearTimeout(FIN_T); FIN_EL=null; const c=document.getElementById('finCard'); if(c){ c.classList.remove('on'); c.dataset.code=''; } }
+/* 요소가 다시 그려지거나 시트에 가려지면 mouseleave가 오지 않으므로 전역에서 닫는다 */
+addEventListener('scroll',()=>{ if(FIN_EL) finOff(); },true);
+addEventListener('mouseover',e=>{ if(FIN_EL&&!FIN_EL.contains(e.target)) finOff(); },true);
+addEventListener('pointerdown',()=>{ if(FIN_EL) finOff(); },true);
+addEventListener('keydown',e=>{ if(FIN_EL&&e.key==='Escape') finOff(); },true);
+addEventListener('blur',()=>{ if(FIN_EL) finOff(); });
 
 function secStocks(x){
   const ts=tstkOf(x.theme), S=state.sec, i=getDict().indexOf(x), rid='m_'+secKey('theme',x.theme);
