@@ -312,6 +312,8 @@ input,textarea{font:inherit;color:inherit}
 @media (min-width:768px){.sheet{bottom:5vh;border-radius:22px;transform:translateY(110vh)}.sheet.on{transform:none}}
 .grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 14px}
 .sheet .x{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:16px}
+.sheet .ph{position:sticky;top:0;z-index:5;background:var(--paper);margin:-10px -20px 0;padding:10px 20px 8px;border-bottom:1px solid var(--line)}
+.sheet.scrolling .ph{box-shadow:0 4px 10px rgba(0,0,0,.05)}
 .ph h2{font-size:21px;font-weight:800;letter-spacing:-.03em;padding-right:40px}
 .ph h2 small{font-size:14px;color:var(--ink3);font-weight:500;margin-left:4px}
 .ph .nk{font-size:13px;color:var(--accent);font-weight:700;margin-top:4px}
@@ -774,7 +776,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 15:35';
+var BUILD='2026-12-17 15:45';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
