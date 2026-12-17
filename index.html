@@ -768,7 +768,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 13:30';
+var BUILD='2026-12-17 13:40';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -2282,11 +2282,16 @@ function secEditDict(){ Object.assign(state.dict,{ind:state.sec.ind,q:'',box:tru
 /* =========================================================
    시트 (회사 팝업 / 날짜 상세)
    ========================================================= */
-function openSheet(html){ const s=document.getElementById('sheet'), was=s.classList.contains('on'); s.innerHTML='<div class="grab"></div><button class="x" onclick="closeSheet()">✕</button>'+html+'<div class="sheet-nav"><button onclick="this.closest(\'#sheet\').scrollTo({top:0,behavior:\'smooth\'})" aria-label="맨 위로">▲</button><button onclick="const s=this.closest(\'#sheet\');s.scrollTo({top:s.scrollHeight,behavior:\'smooth\'})" aria-label="맨 아래로">▼</button></div>'; s.scrollTop=0; s.classList.add('on'); s.onscroll=()=>{ s.classList.add('scrolling'); clearTimeout(s._nt); s._nt=setTimeout(()=>s.classList.remove('scrolling'),1200); }; document.getElementById('dim').classList.add('on'); if(!was) history.pushState({sheet:1},''); }
-function closeSheet(fromPop){ document.getElementById('sheet').classList.remove('on'); document.getElementById('dim').classList.remove('on'); if(!fromPop && history.state&&history.state.sheet){ _popSkip=true; history.back(); } }
+function openSheet(html){ const s=document.getElementById('sheet'), was=s.classList.contains('on'); if(was) SHEETS.push({h:s.innerHTML, t:s.scrollTop}); s.innerHTML='<div class="grab"></div><button class="x" onclick="closeSheet()">✕</button>'+html+'<div class="sheet-nav"><button onclick="this.closest(\'#sheet\').scrollTo({top:0,behavior:\'smooth\'})" aria-label="맨 위로">▲</button><button onclick="const s=this.closest(\'#sheet\');s.scrollTo({top:s.scrollHeight,behavior:\'smooth\'})" aria-label="맨 아래로">▼</button></div>'; s.scrollTop=0; s.classList.add('on'); s.onscroll=()=>{ s.classList.add('scrolling'); clearTimeout(s._nt); s._nt=setTimeout(()=>s.classList.remove('scrolling'),1200); }; document.getElementById('dim').classList.add('on'); history.pushState({sheet:1},''); }
+var SHEETS=[];
+function closeSheet(fromPop){ const n=SHEETS.length; SHEETS=[]; document.getElementById('sheet').classList.remove('on'); document.getElementById('dim').classList.remove('on'); if(!fromPop && history.state&&history.state.sheet){ _popSkip=true; history.go(-(n+1)); } }
 let _popSkip=false;
 window.addEventListener('popstate',e=>{
-  if(document.getElementById('sheet').classList.contains('on')){ closeSheet(true); return; }
+  const _sh=document.getElementById('sheet');
+  if(_sh.classList.contains('on')){
+    if(SHEETS.length){ const p=SHEETS.pop(); _sh.innerHTML=p.h; _sh.scrollTop=p.t||0; return; }
+    closeSheet(true); return;
+  }
   if(_popSkip){ _popSkip=false; return; }
   const st=e.state; if(!st||!st.view) return;
   if(st.view==='sector'&&st.sec){ state.sec.ind=st.sec.ind; state.sec.theme=st.sec.theme; }
