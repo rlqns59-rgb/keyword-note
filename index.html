@@ -777,7 +777,7 @@ html[data-card="gowun"] h1,html[data-card="gowun"] h2,html[data-card="gowun"] .a
    ========================================================= */
 const CONFIG = { minRate: 9, minValue: 50000 /* 백만원 = 500억 */, leadCount: 3, today: new Date(Date.now()+9*36e5).toISOString().slice(0,10) /* KST 오늘 */, tone:'C', color:'', font:'neutral', fincard:1, mode:'', bg:'', channels:['',''], links:[{n:'세이브티커 뉴스',u:'https://www.saveticker.com/news?label_group=2'},{n:'앤트위키 테마',u:'https://www.ant.wiki/themes'},{n:'스톡이지 리포트',u:'https://stockeasy.intellio.kr/stock-analysis/reports'}] };
 const CONFIG_DEFAULT = JSON.parse(JSON.stringify(CONFIG));
-var BUILD='2026-12-17 16:30';
+var BUILD='2026-12-17 16:40';
 
 /* =========================================================
    샘플 데이터 — 사용자 엑셀 '예시.xlsx' 2026-12-03 기록 기반
@@ -1538,8 +1538,10 @@ function coMakeCard(code,name){
   const u=String(n.url||'').trim(), okUrl=/^https?:\/\/(www\.)?ant\.wiki\/.+/.test(u);   // 앤트위키 종목 주소일 때만 보낸다
   antReqSend(rid,{type:'card', code, name, hasWiki:!!(wk&&wk.text), ...(okUrl?{url:u}:{})}, async()=>{
     const d=await FB.read(`companies/${code}`);
-    if(d){ DB.c.companies[code]=companyFromFs(code,d); snapSave(); coReopen(code,name,'핵심 포인트를 만들었어요'); }
-    else toast('카드를 받지 못했어요');
+    if(!d){ toast('완료됐다는데 companies 문서가 없어요'); return; }
+    DB.c.companies[code]=companyFromFs(code,d); snapSave();
+    const miss=[]; if(!d.oneLine) miss.push('한 줄 요약'); if(!d.points||!d.points.length) miss.push('핵심 포인트'); if(!d.cards) miss.push('상세 분석');
+    coReopen(code,name, miss.length? `문서는 저장됐는데 ${miss.join('·')}가 비어 있어요` : '핵심 포인트를 만들었어요');
   });
   const e=document.getElementById('req-'+rid); if(e) e.innerHTML=reqText(rid);
   toast('노트북에 요청을 보냈어요');
